@@ -7,7 +7,7 @@ Kumpulan dokumentasi interaktif untuk eksplorasi schema, tabel, kolom, relasi, d
 | Database / Sistem | File |
 | --- | --- |
 | NICE — System Assessment | [database_NICE_documentation.html](database_NICE_documentation.html) |
-| ERP Griya — Multi-Schema Explorer | [dokumentasi_database_erp_griya_updated.html](dokumentasi_database_erp_griya.html) |
+| ERP Griya — Multi-Schema Explorer | [dokumentasi_database_erp_griya.html](dokumentasi_database_erp_griya.html) |
 | KIOS ISP — Data Dictionary & Schema Explorer | [dokumentasi_database_kios_isp.html](dokumentasi_database_kios_isp.html) |
 | Production Dasaria Complaint | [dokumentasi_database_production_dasaria_complaint.html](dokumentasi_database_production_dasaria_complaint.html) |
 
