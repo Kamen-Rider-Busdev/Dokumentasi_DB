@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dokumentasi Database ERP Griya - Multi-Schema Explorer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #334155;
+        }
+        .badge-pk { background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .badge-fk { background-color: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
+        .badge-regular { background-color: #f3f4f6; color: #4b5563; border: 1px solid #e5e7eb; }
+        
+        .dark .badge-pk { background-color: #78350f; color: #fef3c7; border-color: #92400e; }
+        .dark .badge-fk { background-color: #312e81; color: #e0e7ff; border-color: #4338ca; }
+        .dark .badge-regular { background-color: #374151; color: #d1d5db; border-color: #4b5563; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Header / Navbar -->
+    <header class="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 lg:px-8 py-3">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-brand-600 text-white rounded-xl shadow-md shadow-brand-500/20">
+                    <i class="fa-solid font-bold fa-database text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight">Dokumentasi Database ERP Griya</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Griya ISP Multi-Schema Data Model &amp; Dictionary</p>
+                </div>
+            </div>
+
+            <!-- Global Search & Options -->
+            <div class="flex items-center gap-3">
+                <div id="searchWrapper" class="relative w-44 sm:w-72">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="searchInput" placeholder="Cari tabel, kolom, keterangan..." 
+                           class="w-full pl-9 pr-4 py-1.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                </div>
+                <button id="erdToggleBtn" onclick="toggleErdView()" title="Lihat Entity Relationship Diagram"
+                        class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer">
+                    <i class="fa-solid fa-diagram-project text-brand-600 dark:text-brand-400"></i>
+                    <span id="erdToggleText" class="hidden sm:inline">Diagram ERD</span>
+                </button>
+                <button id="themeToggle" title="Ganti Tema Terang / Gelap" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+                    <i class="fa-solid fa-moon dark:hidden"></i>
+                    <i class="fa-solid fa-sun hidden dark:block text-amber-400"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto w-full flex-1 px-4 lg:px-8 py-6 flex flex-col md:flex-row gap-6">
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebarContainer" class="w-full md:w-64 flex-shrink-0 space-y-4">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700/80 shadow-sm sticky top-20">
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Daftar Tabel</span>
+                    <span id="tableCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300">92</span>
+                </div>
+
+                <!-- Schema Filter Dropdown -->
+                <div class="mb-3">
+                    <select id="schemaFilter" class="w-full text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="all">Semua Schema (6 Schema)</option>
+                        <option value="griya_company">griya_company (13)</option>
+                        <option value="griya_sales">griya_sales (15)</option>
+                        <option value="griya_coverage">griya_coverage (12)</option>
+                        <option value="griya_customers">griya_customers (19)</option>
+                        <option value="griya_oprasional">griya_oprasional (20)</option>
+                        <option value="griya_warehouse">griya_warehouse (13)</option>
+                    </select>
+                </div>
+
+                <!-- Navigation List Grouped -->
+                <nav id="sidebarNav" class="space-y-4 text-sm max-h-[calc(100vh-235px)] overflow-y-auto pr-1">
+                    <!-- Dynamic rendering via JS -->
+                </nav>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 min-w-0 space-y-6">
+            
+            <!-- Statistics Banner -->
+            <div id="statsBanner" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center space-x-3">
+                    <div class="p-3 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-xl">
+                        <i class="fa-solid fa-layer-group text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Total Schema</div>
+                        <div id="statTotalSchemas" class="text-xl font-bold">6</div>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center space-x-3">
+                    <div class="p-3 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-xl">
+                        <i class="fa-solid fa-table text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Total Tabel</div>
+                        <div id="statTotalTables" class="text-xl font-bold">92</div>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center space-x-3">
+                    <div class="p-3 bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded-xl">
+                        <i class="fa-solid fa-columns text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Total Atribut</div>
+                        <div id="statTotalColumns" class="text-xl font-bold">0</div>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex items-center space-x-3">
+                    <div class="p-3 bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded-xl">
+                        <i class="fa-solid fa-link text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Relasi FK</div>
+                        <div id="statTotalRelations" class="text-xl font-bold">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Schema Quick Filter Pills -->
+            <div id="schemaPills" class="flex flex-wrap gap-2">
+                <!-- Rendered dynamically via JS -->
+            </div>
+
+            <!-- Dynamic Table Container -->
+            <div id="tablesContainer" class="space-y-8">
+                <!-- Data is rendered dynamically via JavaScript -->
+            </div>
+
+            <!-- Empty State Search Result -->
+            <div id="emptySearch" class="hidden text-center py-12 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700">
+                <i class="fa-solid fa-magnifying-glass text-4xl text-slate-300 dark:text-slate-600 mb-3"></i>
+                <h3 class="text-lg font-semibold text-slate-700 dark:text-slate-300">Tabel atau Kolom Tidak Ditemukan</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Coba kata kunci pencarian yang lain atau reset filter schema.</p>
+            </div>
+
+            <!-- ERD View Container (Hidden by default) -->
+            <div id="erdContainer" class="hidden bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-diagram-project text-brand-600 dark:text-brand-400"></i>
+                            Entity Relationship Diagram (ERD)
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Representasi visual hubungan antar schema ERP Griya ISP melalui Eraser.io</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="toggleErdView()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+                            <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Daftar Tabel
+                        </button>
+                        <a href="https://app.eraser.io/workspace/3nENRjhBemtOx8RR6FfL?diagram=dUHWGuBu1zG96dLw2M7a" target="_blank" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors shadow-sm">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            Buka di Eraser.io
+                        </a>
+                    </div>
+                </div>
+                <div class="w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-950 flex justify-center p-4">
+                    <a href="https://app.eraser.io/workspace/3nENRjhBemtOx8RR6FfL?diagram=dUHWGuBu1zG96dLw2M7a" target="_blank">
+                        <img src="https://app.eraser.io/workspace/3nENRjhBemtOx8RR6FfL/preview?diagram=dUHWGuBu1zG96dLw2M7a&type=embed" alt="Eraser ERD Diagram" class="max-w-full h-auto rounded-lg hover:opacity-95 transition-opacity" />
+                    </a>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 py-5 mt-8">
+        <div class="max-w-7xl mx-auto px-4 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span>Dokumentasi Database ERP Griya ISP Multi-Schema &bull; 6 Schema &bull; 92 Tabel</span>
+            <span>Griya ISP Data Model &amp; Dictionary</span>
+        </div>
+    </footer>
+
+    <!-- Scroll to Top Button -->
+    <button id="scrollTopBtn" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" 
+            class="fixed bottom-6 right-6 p-3 rounded-full bg-brand-600 text-white shadow-lg hover:bg-brand-700 transition-all opacity-0 pointer-events-none z-50 cursor-pointer">
+        <i class="fa-solid fa-arrow-up"></i>
+    </button>
+
+    <script>
+        // Complete ERP Griya Database Schema (All 6 schemas, 92 tables, all fields & relations)
+        const dbData = {
+            title: "Griya ISP Multi-Schema Data Model",
+            notation: "chen",
+            schemas: [
+                {
+                    id: "griya_company",
+                    name: "griya_company",
+                    badgeClass: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    dotClass: "bg-blue-500",
+                    description: "Struktur inti organisasi perusahaan, cabang operasional, divisi, pengguna sistem, paket layanan internet, serta konfigurasi skema gaji dan komisi sales.",
+                    tablesCount: 13
+                },
+                {
+                    id: "griya_sales",
+                    name: "griya_sales",
+                    badgeClass: "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300",
+                    dotClass: "bg-orange-500",
+                    description: "Alur penjualan (sales funnel) mulai dari pendataan prospek mentah (cold prospects), prospek registrasi, riwayat follow-up, template pesan, hingga formulir pendaftaran.",
+                    tablesCount: 15
+                },
+                {
+                    id: "griya_coverage",
+                    name: "griya_coverage",
+                    badgeClass: "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300",
+                    dotClass: "bg-purple-500",
+                    description: "Manajemen infrastruktur jaringan fiber optik meliputi core router, VLAN, perangkat OLT, port PON, poligon area jangkauan, tiang, splitter/ODP, nilai redaman, dan rute kabel.",
+                    tablesCount: 12
+                },
+                {
+                    id: "griya_customers",
+                    name: "griya_customers",
+                    badgeClass: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
+                    dotClass: "bg-emerald-500",
+                    description: "Data akun pelanggan aktif, titik koordinat pemasangan, dokumen identitas, rekening bank cashback, riwayat tagihan bulanan, pembayaran, isolir otomatis, dan penggantian modem.",
+                    tablesCount: 19
+                },
+                {
+                    id: "griya_oprasional",
+                    name: "griya_oprasional",
+                    badgeClass: "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
+                    dotClass: "bg-rose-500",
+                    description: "Operasional lapangan meliputi Work Order Pasang Baru (PSB) beserta tahapan step & log-nya, pembangunan distribusi, regu teknisi, kunjungan isolir, dismantle, dan terminasi.",
+                    tablesCount: 20
+                },
+                {
+                    id: "griya_warehouse",
+                    name: "griya_warehouse",
+                    badgeClass: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
+                    dotClass: "bg-amber-500",
+                    description: "Manajemen inventaris gudang mencakup stok barang persediaan, hasbel kabel fiber & riwayat potongannya, aset serial number modem ONT, batch pengembalian, dan stock opname.",
+                    tablesCount: 13
+                }
+            ],
+            relations: [
+                // Company / org
+                { fromTable: "branches", column: "company_id", toTable: "companies" },
+                { fromTable: "users", column: "branch_id", toTable: "branches" },
+                { fromTable: "users", column: "division_id", toTable: "divisions" },
+                { fromTable: "users", column: "sales_salary_schema_id", toTable: "sales_salary_schemas" },
+                { fromTable: "sales_salary_schema_assignments", column: "sales_salary_schema_id", toTable: "sales_salary_schemas" },
+                { fromTable: "sales_salary_schema_assignments", column: "sales_nip", toTable: "users" },
+                { fromTable: "tier_schemas", column: "sales_scheme_id", toTable: "sales_salary_schemas" },
+                { fromTable: "cashback_schemas", column: "sales_scheme_id", toTable: "sales_salary_schemas" },
+                { fromTable: "performance_schemas", column: "sales_scheme_id", toTable: "sales_salary_schemas" },
+                { fromTable: "growth_reward_schemas", column: "sales_scheme_id", toTable: "sales_salary_schemas" },
+
+                // Sales funnel
+                { fromTable: "cold_prospects", column: "branch_id", toTable: "branches" },
+                { fromTable: "cold_prospects", column: "input_by", toTable: "users" },
+                { fromTable: "cold_prospects", column: "own_by", toTable: "users" },
+                { fromTable: "cold_prospects", column: "status_id_now", toTable: "ddl_status" },
+                { fromTable: "cold_prospects", column: "status_id_awal", toTable: "ddl_status" },
+                { fromTable: "history_status", column: "cold_prospect_id", toTable: "cold_prospects" },
+                { fromTable: "history_status", column: "status_id", toTable: "ddl_status" },
+                { fromTable: "history_messages", column: "history_status_id", toTable: "history_status" },
+                { fromTable: "template_follow_ups", column: "status_id", toTable: "ddl_status" },
+                { fromTable: "formulir_urls", column: "cold_prospect_id", toTable: "cold_prospects" },
+                { fromTable: "history_formulirs", column: "url_id", toTable: "formulir_urls" },
+                { fromTable: "formulirs_one_steps", column: "prospect_id", toTable: "prospects" },
+                { fromTable: "cold_prospects_charts", column: "branch_id", toTable: "branches" },
+                { fromTable: "cold_prospects_charts", column: "karyawan_nip", toTable: "users" },
+                { fromTable: "sales_phones", column: "branch_id", toTable: "branches" },
+                { fromTable: "sales_phones", column: "sales_nip", toTable: "users" },
+
+                { fromTable: "prospects", column: "branch_id", toTable: "branches" },
+                { fromTable: "prospects", column: "cold_prospect_id", toTable: "cold_prospects" },
+                { fromTable: "prospects", column: "sales_nip", toTable: "users" },
+                { fromTable: "prospects", column: "sales_nip_head", toTable: "users" },
+                { fromTable: "prospects", column: "sales_nip_survey", toTable: "users" },
+                { fromTable: "prospects", column: "sales_phones_id", toTable: "sales_phones" },
+                { fromTable: "prospects", column: "service_packages_id", toTable: "service_packages" },
+                { fromTable: "prospects", column: "metodes_id", toTable: "metodes" },
+                { fromTable: "prospects", column: "reason_use_id", toTable: "reason_uses" },
+                { fromTable: "prospects", column: "status_lokasi_id", toTable: "status_lokasi_dipasangs" },
+                { fromTable: "prospects", column: "coverage_areas_id", toTable: "coverage_areas" },
+                { fromTable: "prospects", column: "spliter_id", toTable: "spliters" },
+                { fromTable: "prospects_places", column: "prospect_id", toTable: "prospects" },
+                { fromTable: "prospects_points", column: "place_id", toTable: "prospects_places" },
+
+                // Coverage / network
+                { fromTable: "routers_vlans", column: "router_id", toTable: "routers" },
+                { fromTable: "olts", column: "router_id", toTable: "routers" },
+                { fromTable: "olts", column: "branch_id", toTable: "branches" },
+                { fromTable: "olts_ports", column: "olt_id", toTable: "olts" },
+                { fromTable: "olts_ports", column: "router_id", toTable: "routers" },
+                { fromTable: "olts_ports", column: "router_vlan_id", toTable: "routers_vlans" },
+                { fromTable: "coverage_areas", column: "branch_id", toTable: "branches" },
+                { fromTable: "coverage_areas", column: "olt_id", toTable: "olts" },
+                { fromTable: "coverage_areas", column: "olt_port_id", toTable: "olts_ports" },
+                { fromTable: "coverage_areas", column: "area_primary_id", toTable: "coverage_areas" },
+                { fromTable: "placements", column: "branch_id", toTable: "branches" },
+                { fromTable: "placements", column: "area_id", toTable: "coverage_areas" },
+                { fromTable: "placements", column: "tiang_id", toTable: "pole" },
+                { fromTable: "pole", column: "branch_id", toTable: "branches" },
+                { fromTable: "pole", column: "persediaan_id", toTable: "persediaans" },
+                { fromTable: "pole", column: "area_id", toTable: "coverage_areas" },
+                { fromTable: "spliters", column: "coverage_areas_id", toTable: "coverage_areas" },
+                { fromTable: "spliters", column: "coverage_areas_primary_id", toTable: "coverage_areas" },
+                { fromTable: "spliters", column: "placement_id", toTable: "placements" },
+                { fromTable: "spliters", column: "parent_id", toTable: "spliters" },
+                { fromTable: "spliters_dampings", column: "spliters_id", toTable: "spliters" },
+                { fromTable: "spliters_route", column: "spliters_id", toTable: "spliters" },
+                { fromTable: "splitter_documents", column: "wo_id", toTable: "distri_work_orders" },
+                { fromTable: "splitter_installations", column: "wo_id", toTable: "distri_work_orders" },
+
+                // Customers
+                { fromTable: "customers", column: "branch_id", toTable: "branches" },
+                { fromTable: "customers", column: "prospects_id", toTable: "prospects" },
+                { fromTable: "customers", column: "service_packages_id", toTable: "service_packages" },
+                { fromTable: "customers", column: "coverage_areas_id", toTable: "coverage_areas" },
+                { fromTable: "customers", column: "spliter_id", toTable: "spliters" },
+                { fromTable: "customers", column: "sales_nip", toTable: "users" },
+                { fromTable: "customers", column: "sales_nip_head", toTable: "users" },
+                { fromTable: "customers", column: "sales_nip_survey", toTable: "users" },
+                { fromTable: "customers", column: "sales_phones_id", toTable: "sales_phones" },
+                { fromTable: "customers", column: "cashback_receiver_id", toTable: "customer_banks" },
+                { fromTable: "customers_alamat_maps", column: "pppoe_secret", toTable: "customers" },
+                { fromTable: "customers_alamat_terpasang", column: "pppoe_secret", toTable: "customers" },
+                { fromTable: "customers_places", column: "prospect_id", toTable: "prospects" },
+                { fromTable: "customers_points", column: "place_id", toTable: "customers_places" },
+                { fromTable: "customer_document_details", column: "customer_id", toTable: "customers" },
+                { fromTable: "customer_banks", column: "customer_id", toTable: "customers" },
+                { fromTable: "customer_banks", column: "input_by", toTable: "users" },
+                { fromTable: "customer_banks", column: "inactived_by", toTable: "users" },
+                { fromTable: "customers_terminates", column: "pppoe_secret", toTable: "customers" },
+                { fromTable: "customers_terminates", column: "spliter_id", toTable: "spliters" },
+                { fromTable: "customers_terminates", column: "kategori_id", toTable: "kategori_customer_terminates" },
+                { fromTable: "history_customer_isolirs", column: "personal_id", toTable: "customers" },
+                { fromTable: "history_layanans", column: "va", toTable: "customers" },
+                { fromTable: "history_layanans", column: "from_pakets_id", toTable: "service_packages" },
+                { fromTable: "history_layanans", column: "to_pakets_id", toTable: "service_packages" },
+                { fromTable: "history_paids", column: "va", toTable: "customers" },
+                { fromTable: "history_paids", column: "messages_id", toTable: "messages" },
+                { fromTable: "recurring_billings", column: "va", toTable: "customers" },
+                { fromTable: "recurring_billings", column: "service_packages_id", toTable: "service_packages" },
+                { fromTable: "recurring_billings", column: "history_paids_id", toTable: "history_paids" },
+                { fromTable: "recuiring_billings_errors", column: "history_paids_id", toTable: "history_paids" },
+                { fromTable: "messages", column: "pppoe_secret", toTable: "customers" },
+                { fromTable: "modem_replaces", column: "pppoe_secret", toTable: "customers" },
+                { fromTable: "monthly_bills", column: "pppoe_secret", toTable: "customers" },
+                { fromTable: "monthly_bills", column: "history_paid_id", toTable: "history_paids" },
+                { fromTable: "retention_api_failures", column: "pppoe_secret", toTable: "customers" },
+
+                // Operations
+                { fromTable: "psb_work_orders", column: "branch_id", toTable: "branches" },
+                { fromTable: "psb_work_orders", column: "current_step_id", toTable: "psb_wo_steps" },
+                { fromTable: "psb_work_orders", column: "pppoe_secret", toTable: "customers" },
+                { fromTable: "psb_work_orders", column: "team_id", toTable: "technician_teams" },
+                { fromTable: "psb_work_orders", column: "katim_nip", toTable: "users" },
+                { fromTable: "psb_work_orders", column: "helper_primary_nip", toTable: "users" },
+                { fromTable: "psb_work_orders", column: "helper_secondary_nip", toTable: "users" },
+                { fromTable: "psb_work_orders", column: "kabel_history_id", toTable: "kabel_historys" },
+                { fromTable: "psb_work_orders", column: "kabel_detail_history_id", toTable: "kabel_history_details" },
+                { fromTable: "psb_wo_cuni_log_requests", column: "psb_wo_id", toTable: "psb_work_orders" },
+                { fromTable: "psb_wo_cuni_log_requests", column: "pppoe_secret", toTable: "customers" },
+                { fromTable: "psb_wo_logs", column: "psb_wo_id", toTable: "psb_work_orders" },
+                { fromTable: "psb_wo_logs", column: "psb_wo_step_id", toTable: "psb_wo_steps" },
+                { fromTable: "psb_wo_pause_logs", column: "psb_wo_id", toTable: "psb_work_orders" },
+                { fromTable: "psb_wo_pause_logs", column: "psb_wo_step_id", toTable: "psb_wo_steps" },
+                { fromTable: "distri_work_orders", column: "branch_id", toTable: "branches" },
+                { fromTable: "distri_work_orders", column: "spliters_id", toTable: "spliters" },
+                { fromTable: "distri_work_orders", column: "team_id", toTable: "technician_teams" },
+                { fromTable: "distri_work_orders", column: "katim_id", toTable: "users" },
+                { fromTable: "distri_spliters_route", column: "spliters_id", toTable: "spliters" },
+                { fromTable: "technician_teams", column: "branch_company_id", toTable: "branches" },
+                { fromTable: "technician_teams", column: "leader_nip", toTable: "users" },
+                { fromTable: "technician_teams", column: "support_a", toTable: "users" },
+                { fromTable: "technician_teams", column: "support_b", toTable: "users" },
+                { fromTable: "splitter_requests", column: "splitter_id", toTable: "spliters" },
+                { fromTable: "splitter_requests", column: "prospect_id", toTable: "prospects" },
+                { fromTable: "wo_dismantles", column: "pppoe_secret", toTable: "customers" },
+                { fromTable: "wo_dismantles", column: "sales_nip", toTable: "users" },
+                { fromTable: "wo_dismantles", column: "assign_by", toTable: "users" },
+                { fromTable: "wo_dismantles", column: "verification_by", toTable: "users" },
+                { fromTable: "wo_dismantle_documents", column: "wo_dismantle_number", toTable: "wo_dismantles" },
+                { fromTable: "wo_dismantle_logs", column: "wo_dismantle_number", toTable: "wo_dismantles" },
+                { fromTable: "wo_dismantle_logs", column: "change_by", toTable: "users" },
+                { fromTable: "wo_isolir", column: "pppoe_secret", toTable: "customers" },
+                { fromTable: "wo_isolir", column: "monthly_bill_id", toTable: "monthly_bills" },
+                { fromTable: "wo_isolir", column: "sales_nip", toTable: "users" },
+                { fromTable: "wo_isolir", column: "branch_id", toTable: "branches" },
+                { fromTable: "wo_isolir_visits", column: "wo_isolir_id", toTable: "wo_isolir" },
+                { fromTable: "wo_isolir_visits", column: "monthly_bill_id", toTable: "monthly_bills" },
+                { fromTable: "wo_isolir_visits", column: "sales_nip", toTable: "users" },
+                { fromTable: "wo_isolir_visits", column: "customer_response_id", toTable: "visit_customer_responses" },
+                { fromTable: "wo_isolir_visits", column: "issue_category_id", toTable: "visit_issue_categories" },
+                { fromTable: "wo_isolir_visits", column: "validated_by_nip", toTable: "users" },
+                { fromTable: "wo_terminates", column: "pppoe_secret", toTable: "customers" },
+                { fromTable: "wo_terminates", column: "sn_modem", toTable: "modems" },
+                { fromTable: "wo_terminates", column: "created_by", toTable: "users" },
+
+                // Warehouse
+                { fromTable: "persediaans", column: "branch_id", toTable: "branches" },
+                { fromTable: "kabels", column: "branch_id", toTable: "branches" },
+                { fromTable: "kabels", column: "persediaan_id", toTable: "persediaans" },
+                { fromTable: "kabel_historys", column: "kabel_id", toTable: "kabels" },
+                { fromTable: "kabel_historys", column: "karyawan_nip", toTable: "users" },
+                { fromTable: "kabel_history_details", column: "history_kabel_id", toTable: "kabel_historys" },
+                { fromTable: "modems", column: "branch_id", toTable: "branches" },
+                { fromTable: "modems", column: "persediaan_id", toTable: "persediaans" },
+                { fromTable: "modems", column: "return_batch_id", toTable: "modem_batches" },
+                { fromTable: "modems", column: "pppoe_secret", toTable: "customers" },
+                { fromTable: "modems_historys", column: "sn_modem", toTable: "modems" },
+                { fromTable: "modems_historys", column: "pppoe_secret", toTable: "customers" },
+                { fromTable: "modems_historys", column: "modem_replace_id", toTable: "modem_replaces" },
+                { fromTable: "modem_batches", column: "branch_id", toTable: "branches" },
+                { fromTable: "modem_batches", column: "created_by", toTable: "users" },
+                { fromTable: "modem_return_batches", column: "branch_id", toTable: "branches" },
+                { fromTable: "modem_return_batches", column: "created_by", toTable: "users" },
+                { fromTable: "modem_return_batch_details", column: "batch_id", toTable: "modem_batches" },
+                { fromTable: "modem_return_batch_details", column: "sn_modem", toTable: "modems" },
+                { fromTable: "modem_stock_opname_batch_details", column: "batch_id", toTable: "modem_batches" },
+                { fromTable: "modem_stock_opname_batch_details", column: "sn_modem", toTable: "modems" },
+                { fromTable: "modem_must_return", column: "batch_must_id", toTable: "modem_batches" },
+                { fromTable: "modem_must_return", column: "batch_now_id", toTable: "modem_batches" },
+                { fromTable: "modem_must_return", column: "sn_modem", toTable: "modems" }
+            ],
+            tables: {
+                "griya_company": [
+                    { name: "branches", icon: "git-branch", color: "blue", fields: [{name: "id", type: "bigint", key: "pk"}, {name: "company_id", type: "int", key: "fk"}, {name: "regional", type: "varchar"}, {name: "prefix_radius_gateway", type: "varchar"}, {name: "branch_name", type: "varchar"}, {name: "kode_branch", type: "varchar"}, {name: "address", type: "varchar"}, {name: "lat", type: "varchar"}, {name: "lng", type: "varchar"}, {name: "ip_host", type: "varchar"}, {name: "is_nas_juniper", type: "tinyint"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "companies", icon: "briefcase", color: "blue", fields: [{name: "id", type: "int", key: "pk"}, {name: "code", type: "varchar"}, {name: "name", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "cohort_payment_thresholds", icon: "percent", color: "blue", fields: [{name: "id", type: "bigint", key: "pk"}, {name: "billing_sequence", type: "tinyint"}, {name: "percentage", type: "decimal"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "divisions", icon: "grid", color: "blue", fields: [{name: "id", type: "int", key: "pk"}, {name: "nama_divisi", type: "varchar"}, {name: "created_at", type: "datetime"}, {name: "updated_at", type: "datetime"}] },
+                    { name: "users", icon: "user", color: "blue", fields: [{name: "id", type: "int", key: "pk"}, {name: "branch_id", type: "int", key: "fk"}, {name: "sales_salary_schema_id", type: "int", key: "fk"}, {name: "is_admin", type: "boolean"}, {name: "role", type: "enum"}, {name: "status_pegawai", type: "enum"}, {name: "off_date", type: "date"}, {name: "nama_lengkap", type: "varchar"}, {name: "full_name", type: "varchar"}, {name: "karyawan_nip", type: "int"}, {name: "division_id", type: "int", key: "fk"}, {name: "password", type: "varchar"}, {name: "remember_token", type: "varchar"}, {name: "refresh_token_expiry", type: "datetime"}, {name: "created_at", type: "datetime"}, {name: "updated_at", type: "datetime"}] },
+                    { name: "service_packages", icon: "wifi", color: "blue", fields: [{name: "id", type: "int", key: "pk"}, {name: "nama_layanan", type: "varchar"}, {name: "speed", type: "int"}, {name: "slug", type: "varchar"}, {name: "harga", type: "double"}, {name: "tag", type: "json"}, {name: "formulir", type: "boolean"}, {name: "is_active", type: "tinyint"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "sales_salary_schemas", icon: "dollar-sign", color: "blue", fields: [{name: "id", type: "int", key: "pk"}, {name: "schema_name", type: "varchar"}, {name: "base_salary", type: "decimal"}, {name: "survey_rate", type: "decimal"}, {name: "schema_type", type: "enum"}, {name: "effective_from", type: "date"}, {name: "document_url", type: "varchar"}, {name: "is_active", type: "tinyint"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "sales_salary_schema_assignments", icon: "user-check", color: "blue", fields: [{name: "id", type: "int", key: "pk"}, {name: "sales_nip", type: "int", key: "fk"}, {name: "sales_salary_schema_id", type: "int", key: "fk"}, {name: "assigned_from", type: "date"}, {name: "assigned_until", type: "date"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "tier_schemas", icon: "bar-chart-2", color: "blue", fields: [{name: "id", type: "int", key: "pk"}, {name: "sales_scheme_id", type: "int", key: "fk"}, {name: "min_value", type: "int"}, {name: "max_value", type: "int"}, {name: "amount", type: "decimal"}, {name: "is_active", type: "tinyint"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "cashback_schemas", icon: "gift", color: "blue", fields: [{name: "id", type: "int", key: "pk"}, {name: "sales_scheme_id", type: "int", key: "fk"}, {name: "category", type: "enum"}, {name: "max_value_static", type: "int"}, {name: "percentage", type: "tinyint"}, {name: "amount", type: "decimal"}, {name: "is_active", type: "tinyint"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "performance_schemas", icon: "activity", color: "blue", fields: [{name: "id", type: "int", key: "pk"}, {name: "sales_scheme_id", type: "int", key: "fk"}, {name: "component", type: "varchar"}, {name: "mode", type: "enum"}, {name: "min_threshold_closing", type: "int"}, {name: "max_threshold_closing", type: "int"}, {name: "percentage", type: "tinyint"}, {name: "is_threshold", type: "tinyint"}, {name: "is_active", type: "tinyint"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "growth_reward_schemas", icon: "trending-up", color: "blue", fields: [{name: "id", type: "int", key: "pk"}, {name: "sales_scheme_id", type: "int", key: "fk"}, {name: "amount", type: "decimal"}, {name: "closing_max", type: "int"}, {name: "is_active", type: "tinyint"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "kategori_customer_terminates", icon: "tag", color: "blue", fields: [{name: "id", type: "int", key: "pk"}, {name: "kategori", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] }
+                ],
+                "griya_sales": [
+                    { name: "cold_prospects", icon: "user-plus", color: "orange", fields: [{name: "id_cold_prospect", type: "int", key: "pk"}, {name: "branch_id", type: "int", key: "fk"}, {name: "input_by", type: "int", key: "fk"}, {name: "own_by", type: "int", key: "fk"}, {name: "lat_sales", type: "decimal"}, {name: "lng_sales", type: "decimal"}, {name: "history_status_id", type: "int", key: "fk"}, {name: "status_id_now", type: "int", key: "fk"}, {name: "status_id_awal", type: "int", key: "fk"}, {name: "nama", type: "varchar"}, {name: "no_tlp", type: "varchar"}, {name: "alamat", type: "varchar"}, {name: "rt", type: "varchar"}, {name: "rw", type: "varchar"}, {name: "lat", type: "varchar"}, {name: "lng", type: "varchar"}, {name: "is_lost", type: "tinyint"}, {name: "have_formulir", type: "boolean"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "prospects", icon: "user-check", color: "orange", fields: [{name: "id", type: "int", key: "pk"}, {name: "branch_id", type: "int", key: "fk"}, {name: "cold_prospect_id", type: "int", key: "fk"}, {name: "sales_nip_head", type: "int", key: "fk"}, {name: "role", type: "varchar"}, {name: "sales_nip", type: "int", key: "fk"}, {name: "sales_phones_id", type: "int", key: "fk"}, {name: "sales_nip_survey", type: "int", key: "fk"}, {name: "type_customer", type: "int"}, {name: "status_lokasi_id", type: "int", key: "fk"}, {name: "migrasi_user", type: "boolean"}, {name: "reason_use_id", type: "int", key: "fk"}, {name: "nama", type: "varchar"}, {name: "alamat", type: "varchar"}, {name: "service_packages_id", type: "varchar", key: "fk"}, {name: "metodes_id", type: "varchar", key: "fk"}, {name: "coverage_areas_id", type: "varchar", key: "fk"}, {name: "spliter_id", type: "varchar", key: "fk"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "ddl_status", icon: "list", color: "orange", fields: [{name: "id_status", type: "int", key: "pk"}, {name: "nama_status", type: "varchar"}, {name: "is_ddl", type: "boolean"}, {name: "is_ddl_sales", type: "boolean"}] },
+                    { name: "history_status", icon: "clock", color: "orange", fields: [{name: "id_history_status", type: "int", key: "pk"}, {name: "cold_prospect_id", type: "int", key: "fk"}, {name: "status_id", type: "int", key: "fk"}, {name: "status_ke", type: "int"}, {name: "follow_up_ke", type: "int"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "history_messages", icon: "message-circle", color: "orange", fields: [{name: "id_history_message", type: "int", key: "pk"}, {name: "history_status_id", type: "int", key: "fk"}, {name: "from_me", type: "boolean"}, {name: "message", type: "text"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "template_follow_ups", icon: "file-text", color: "orange", fields: [{name: "id_follow_up", type: "int", key: "pk"}, {name: "status_id", type: "int", key: "fk"}, {name: "no_follow_ups", type: "int"}, {name: "keterangan", type: "enum"}, {name: "message", type: "text"}] },
+                    { name: "formulir_urls", icon: "link", color: "orange", fields: [{name: "id_formulir_url", type: "char", key: "pk"}, {name: "cold_prospect_id", type: "int", key: "fk"}] },
+                    { name: "history_formulirs", icon: "clipboard", color: "orange", fields: [{name: "id", type: "int", key: "pk"}, {name: "url_id", type: "char", key: "fk"}, {name: "nama", type: "varchar"}, {name: "no_tlp", type: "varchar"}, {name: "is_complete", type: "boolean"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "formulirs_one_steps", icon: "edit-3", color: "orange", fields: [{name: "id", type: "int", key: "pk"}, {name: "is_used_before", type: "boolean"}, {name: "prospect_id", type: "int", key: "fk"}, {name: "nama_step_one", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "sales_phones", icon: "smartphone", color: "orange", fields: [{name: "id_sales_phones", type: "int", key: "pk"}, {name: "branch_id", type: "int", key: "fk"}, {name: "provider", type: "varchar"}, {name: "no_tlp", type: "varchar"}, {name: "sales_nip", type: "int", key: "fk"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "metodes", icon: "layers", color: "orange", fields: [{name: "id", type: "int", key: "pk"}, {name: "metode", type: "varchar"}, {name: "used", type: "boolean"}, {name: "formulir", type: "boolean"}, {name: "sales", type: "boolean"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "providers", icon: "globe", color: "orange", fields: [{name: "id", type: "int", key: "pk"}, {name: "provider", type: "varchar"}] },
+                    { name: "reason_uses", icon: "help-circle", color: "orange", fields: [{name: "id_reason_use", type: "int", key: "pk"}, {name: "alasan", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "status_lokasi_dipasangs", icon: "map-pin", color: "orange", fields: [{name: "id_status_lokasi_dipasang", type: "int", key: "pk"}, {name: "nama_status", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "cold_prospects_charts", icon: "pie-chart", color: "orange", fields: [{name: "id_cold_prospect_chart", type: "int", key: "pk"}, {name: "branch_id", type: "int", key: "fk"}, {name: "branch_name", type: "varchar"}, {name: "karyawan_nip", type: "int", key: "fk"}, {name: "periode_date", type: "date"}, {name: "rekap_pagi", type: "int"}, {name: "rekap_malam", type: "int"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] }
+                ],
+                "griya_coverage": [
+                    { name: "routers", icon: "server", color: "purple", fields: [{name: "id_router", type: "int", key: "pk"}, {name: "router_ke", type: "int"}, {name: "lokasipop", type: "varchar"}, {name: "ip_address", type: "varchar"}, {name: "port_snmp_router", type: "int"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "routers_vlans", icon: "shuffle", color: "purple", fields: [{name: "id_router_vlan", type: "int", key: "pk"}, {name: "router_id", type: "int", key: "fk"}, {name: "pppoe_vlan_id", type: "int"}, {name: "hotspot_vlan_id", type: "int"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "olts", icon: "hard-drive", color: "purple", fields: [{name: "id_olt", type: "int", key: "pk"}, {name: "olt_ke", type: "int"}, {name: "branch_id", type: "int", key: "fk"}, {name: "router_id", type: "int", key: "fk"}, {name: "type", type: "varchar"}, {name: "port_snmp", type: "int"}, {name: "port_telnet", type: "int"}, {name: "community_ro", type: "varchar"},{name: "remote_vlan_id_backup", type: "int"},{name: "pppoe_vlan_id_backup", type: "int"}, {name: "hotspot_vlan_id_backup", type: "int"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "olts_ports", icon: "git-merge", color: "purple", fields: [{name: "id_olt_port", type: "int", key: "pk"}, {name: "olt_id", type: "int", key: "fk"}, {name: "router_id", type: "int", key: "fk"}, {name: "router_vlan_id", type: "int", key: "fk"}, {name: "slot_ke", type: "int"}, {name: "port_ke", type: "int"}, {name: "kode_olt", type: "int"}, {name: "olt", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "coverage_areas", icon: "map", color: "purple", fields: [{name: "id", type: "int", key: "pk"}, {name: "polygon", type: "json"}, {name: "branch_id", type: "int", key: "fk"}, {name: "olt_id", type: "int", key: "fk"}, {name: "olt_port_id", type: "int", key: "fk"}, {name: "nama_area", type: "varchar"}, {name: "kode_area", type: "varchar"}, {name: "olt_backup", type: "varchar"}, {name: "kode_olt_backup", type: "varchar"},{name: "open_area", type: "date"}, {name: "penanggung_jawab", type: "varchar"}, {name: "no_tlpn", type: "varchar"}, {name: "file_proposal", type: "varchar"},{name: "file_bak", type: "varchar"},{name: "area_primary_id", type: "int", key: "fk"}, {name: "old_name_area", type: "varchar"},{name: "is_primary", type: "boolean"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "placements", icon: "crosshair", color: "purple", fields: [{name: "id", type: "int", key: "pk"}, {name: "branch_id", type: "int", key: "fk"}, {name: "area_id", type: "int", key: "fk"}, {name: "nama_tempat", type: "varchar"}, {name: "tiang_id", type: "int", key: "fk"}, {name: "jenis_tempat", type: "varchar"}, {name: "alamat", type: "varchar"},{name: "lat", type: "varchar"}, {name: "lng", type: "varchar"},{name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "pole", icon: "git-commit", color: "purple", fields: [{name: "id", type: "int", key: "pk"}, {name: "branch_id", type: "int", key: "fk"}, {name: "persediaan_id", type: "int", key: "fk"}, {name: "ref", type: "varchar"}, {name: "vendor", type: "varchar"}, {name: "tinggi", type: "varchar"}, {name: "ukuran", type: "varchar"}, {name: "tebal", type: "varchar"},{name: "harga", type: "varchar"}, {name: "nama_tiang", type: "varchar"}, {name: "area_id", type: "varchar", key: "fk"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "spliters", icon: "share-2", color: "purple", fields: [{name: "id", type: "bigint", key: "pk"}, {name: "coverage_areas_primary_id", type: "int", key: "fk"}, {name: "coverage_areas_id", type: "varchar", key: "fk"}, {name: "type_spliter", type: "varchar"}, {name: "parent_id", type: "varchar", key: "fk"}, {name: "area_ke", type: "varchar"},{name: "parent_ke", type: "varchar"},{name: "spliter_ke", type: "int"},{name: "jumlah_output", type: "int"}, {name: "placement_id", type: "bigint", key: "fk"}, {name: "is_ready", type: "boolean"}, {name: "status", type: "enum"},{name: "family_status", type: "varchar"},{name: "parent_access_id", type: "int"} , {name: "is_show", type: "tinyint"},{name: "status_route", type: "varchar"},{name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "spliters_dampings", icon: "zap", color: "purple", fields: [{name: "spliters_dampings_id", type: "int", key: "pk"}, {name: "spliters_id", type: "int", key: "fk"}, {name: "input", type: "float"}, {name: "p1", type: "float"}, {name: "p2", type: "float"}, {name: "p3", type: "float"}, {name: "p4", type: "float"}, {name: "p5", type: "float"},{name: "p6", type: "float"},{name: "p7", type: "float"},{name: "p8", type: "float"},{name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "spliters_route", icon: "navigation", color: "purple", fields: [{name: "id_route", type: "int", key: "pk"}, {name: "spliters_id", type: "int", key: "fk"}, {name: "length", type: "varchar"},{name: "length_text", type: "varchar"}, {name: "info", type: "varchar"}, {name: "points", type: "json"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "splitter_documents", icon: "paperclip", color: "purple", fields: [{name: "id_document", type: "int", key: "pk"}, {name: "wo_id", type: "int", key: "fk"}, {name: "port_ke", type: "int"}, {name: "category", type: "varchar"}, {name: "url", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "splitter_installations", icon: "tool", color: "purple", fields: [{name: "id_installation", type: "int", key: "pk"}, {name: "wo_id", type: "int", key: "fk"}, {name: "category", type: "varchar"}, {name: "url", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] }
+                ],
+                "griya_customers": [
+                    { name: "customers", icon: "users", color: "green", fields: [{name: "id", type: "int", key: "pk"}, {name: "branch_id", type: "int", key: "fk"}, {name: "prospects_id", type: "int", key: "fk"}, {name: "sales_nip_head", type: "int", key: "fk"},{name: "role", type: "varchar"},{name: "sales_nip", type: "int", key: "fk"}, {name: "sales_phones_id", type: "int", key: "fk"},{name: "sales_nip_survey", type: "int", key: "fk"},{name: "type_customer", type: "int"},{name: "pppoe_secret", type: "varchar"}, {name: "nama", type: "varchar"}, {name: "no_tlp", type: "varchar"}, {name: "resourcename", type: "varchar"},{name: "service_packages_id", type: "int", key: "fk"}, {name: "coverage_areas_id", type: "int", key: "fk"}, {name: "spliter_id", type: "int", key: "fk"}, {name: "sn_modem", type: "varchar"}, {name: "no_onu", type: "int"},{name: "pppoe_vlan_id", type: "int"},{name: "hotspot_vlan_id", type: "int"},{name: "olt_rx", type: "float"},{name: "onu_rx", type: "float"},{name: "va", type: "varchar"}, {name: "subscribe_start", type: "date"}, {name: "subscribe_expired", type: "date"}, {name: "subscribe_status", type: "enum"},{name: "cashback_receiver_id", type: "int", key: "fk"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "customers_alamat_maps", icon: "map-pin", color: "green", fields: [{name: "id", type: "int", key: "pk"}, {name: "pppoe_secret", type: "varchar", key: "fk"}, {name: "m_type", type: "varchar"},{name: "m_no", type: "varchar"},{name: "m_jln", type: "varchar"},{name: "m_kel", type: "varchar"},{name: "m_kec", type: "varchar"},{name: "m_kota", type: "varchar"}, {name: "lat", type: "varchar"}, {name: "lng", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "customers_alamat_terpasang", icon: "home", color: "green", fields: [{name: "id", type: "int", key: "pk"}, {name: "pppoe_secret", type: "varchar", key: "fk"}, {name: "alamat", type: "varchar"}, {name: "rt", type: "varchar"}, {name: "rw", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "customers_places", icon: "map", color: "green", fields: [{name: "id", type: "int", key: "pk"}, {name: "prospect_id", type: "bigint", key: "fk"},{name: "length", type: "varchar"}, {name: "length_text", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "customers_points", icon: "crosshair", color: "green", fields: [{name: "id", type: "int", key: "pk"}, {name: "place_id", type: "bigint", key: "fk"}, {name: "lat", type: "varchar"}, {name: "lng", type: "varchar"},{name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "customer_document_details", icon: "file", color: "green", fields: [{name: "id_detail_dokumen", type: "int", key: "pk"}, {name: "customer_id", type: "int", key: "fk"}, {name: "url", type: "varchar"}, {name: "category", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "customer_banks", icon: "credit-card", color: "green", fields: [{name: "id", type: "int", key: "pk"}, {name: "customer_id", type: "int", key: "fk"},{name: "inactived_by", type: "int", key: "fk"},{name: "input_by", type: "int", key: "fk"},{name: "inquiry_key", type: "text"}, {name: "bank_code", type: "varchar"}, {name: "bank_name", type: "varchar"}, {name: "fee_transfer", type: "double"},{name: "account_holder", type: "varchar"}, {name: "account_number", type: "varchar"}, {name: "status", type: "varchar"},{name: "account_status", type: "varchar"}, {name: "is_blocked", type: "boolean"},{name: "approve_datetime", type: "timestamp"},{name: "inactive_reason", type: "varchar"},{name: "inactive_datetime", type: "varchar"},{name: "last_chat_datetime", type: "timestamp"},{name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "customers_terminates", icon: "user-x", color: "green", fields: [{name: "id_terminate", type: "int", key: "pk"}, {name: "pppoe_secret", type: "varchar", key: "fk"}, {name: "status_berlangganan", type: "varchar"}, {name: "spliter_id", type: "int", key: "fk"},{name: "port_access", type: "int"}, {name: "no_onu", type: "int"},{name: "path_bukti_chat", type: "varchar"},{name: "date_terminate", type: "date"}, {name: "kategori_id", type: "varchar", key: "fk"}, {name: "keterangan", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "customer_aktifs", icon: "bar-chart", color: "green", fields: [{name: "id", type: "int", key: "pk"}, {name: "total_customer", type: "int"}, {name: "periode", type: "date"}, {name: "created_at", type: "timestamp"}] },
+                    { name: "history_customer_isolirs", icon: "slash", color: "green", fields: [{name: "id", type: "int", key: "pk"}, {name: "personal_id", type: "int", key: "fk"}, {name: "date_isolir", type: "date"}, {name: "time", type: "time"},{name: "is_isolir", type: "boolean"},{name: "is_hm2_msg", type: "boolean"},{name: "is_hm0_msg", type: "boolean"},{name: "is_hp7_msg", type: "boolean"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "history_layanans", icon: "repeat", color: "green", fields: [{name: "id_history_layanans", type: "int", key: "pk"}, {name: "va", type: "varchar", key: "fk"}, {name: "status", type: "varchar"}, {name: "subscribe_expired", type: "date"},{name: "from_pakets_id", type: "int", key: "fk"}, {name: "to_pakets_id", type: "int", key: "fk"},{name: "is_apply", type: "boolean"},{name: "apply_time", type: "timestamp"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "history_paids", icon: "dollar-sign", color: "green", fields: [{name: "id", type: "int", key: "pk"}, {name: "trx_id", type: "varchar"}, {name: "merchant_id", type: "varchar"},{name: "merchant", type: "varchar"},{name: "channel", type: "varchar"}, {name: "va", type: "varchar", key: "fk"},{name: "payment_reff", type: "varchar"} ,{name: "payment_date", type: "datetime"}, {name: "payment_status_code", type: "varchar"},{name: "payment_status_decsc", type: "varchar"},{name: "bill_total", type: "varchar"},{name: "payment_total", type: "varchar"}, {name: "payment_channel_uid", type: "varchar"},{name: "payment_channel", type: "varchar"},{name: "signature", type: "varchar"},{name: "subscribe_status", type: "varchar"},{name: "messages_id", type: "int", key: "fk"},{name: "diffBayar", type: "smallint"}, {name: "kirim_accounting", type: "boolean"},{name: "kirim_accounting_griya", type: "boolean"},{name: "kirim_wa", type: "boolean"},{name: "hidupkan_radius", type: "boolean"},{name: "tipe_transaksi", type: "varchar"},{name: "exp_date", type: "date"},{name: "tgl_jatuh_tempo_sebelumnya", type: "date"},{name: "tgl_jatuh_tempo_selanjutnya", type: "date"},{name: "nominal_discount", type: "int"},{name: "slug_paket", type: "varchar"},{name: "created_at", type: "timestamp"}] },
+                    { name: "recurring_billings", icon: "refresh-cw", color: "green", fields: [{name: "id_recurring_billing", type: "int", key: "pk"}, {name: "va", type: "varchar", key: "fk"}, {name: "service_packages_id", type: "int", key: "fk"}, {name: "subscribe_status", type: "varchar"},{name: "exp_date", type: "date"}, {name: "amount", type: "double"},{name: "terbayar", type: "tinyint"}, {name: "history_paids_id", type: "int", key: "fk"}, {name: "created_at", type: "timestamp"},{name: "modified", type: "datetime"}] },
+                    { name: "recuiring_billings_errors", icon: "message-square-warning", color: "green", fields: [{name: "id", type: "int", key: "pk"}, {name: "history_paids_id", type: "int", key: "fk"}, {name: "keterangan", type: "varchar"}, {name: "created_at", type: "timestamp"}] },
+                    { name: "monthly_bills", icon: "calendar", color: "green", fields: [{name: "id", type: "bigint", key: "pk"}, {name: "pppoe_secret", type: "varchar", key: "fk"}, {name: "history_paid_id", type: "int", key: "fk"}, {name: "period", type: "date"}, {name: "billing_sequence", type: "int"}, {name: "expired_date", type: "date"}, {name: "subscribe_status_in_payment", type: "enum"}, {name: "recurring_status", type: "enum"}, {name: "diff_payment", type: "int"}, {name: "bill_total", type: "double"}, {name: "discount", type: "double"}, {name: "payment_total", type: "double"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "retention_api_failures", icon: "alert-triangle", color: "green", fields: [{name: "id", type: "bigint", key: "pk"}, {name: "pppoe_secret", type: "varchar", key: "fk"}, {name: "request_payload", type: "json"}, {name: "error_message", type: "text"}, {name: "error_status", type: "int"}, {name: "attempts", type: "int"}, {name: "last_attempt_at", type: "datetime"}, {name: "resolved_at", type: "datetime"}, {name: "created_at", type: "datetime"}, {name: "updated_at", type: "datetime"}] },
+                    { name: "messages", icon: "message-square", color: "green", fields: [{name: "id_messages", type: "int", key: "pk"}, {name: "error", type: "tinyint"},{name: "error_timstamp", type: "timestamp"},{name: "status_pesan", type: "varchar"}, {name: "subscribe_expired_messages", type: "date"},{name: "pppoe_secret", type: "varchar", key: "fk"}, {name: "terbayar", type: "boolean"}, {name: "pesan_terkirim", type: "boolean"},{name: "pesan_terkirim_tmstamp", type: "timestamp"},{name: "radius_off", type: "timestamp"},{name: "radius_off_tmstamp", type: "timestamp"},{name: "created_at", type: "timestamp"}] },
+                    { name: "messages_error_logs", icon: "message-circle-off", color: "green", fields: [{name: "id", type: "int", key: "pk"}, {name: "pos", type: "varchar"}, {name: "couse", type: "varchar"}, {name: "created_at", type: "timestamp"}] },
+                    { name: "modem_replaces", icon: "refresh-ccw", color: "green", fields: [{name: "id_modem_replace", type: "int", key: "pk"}, {name: "status", type: "varchar"},{name: "Status_progress", type: "varchar"},{name: "pppoe_secret", type: "varchar", key: "fk"}, {name: "sn_lama", type: "varchar"}, {name: "sn_baru", type: "varchar"}, {name: "keterangan", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] }
+                ],
+                "griya_oprasional": [
+                    { name: "psb_work_orders", icon: "clipboard", color: "red", fields: [{ name: "id", type: "int", key: "pk" }, { name: "branch_id", type: "int", key: "fk" }, { name: "status_wo", type: "varchar" }, { name: "current_step_id", type: "bigint", key: "fk" }, { name: "status_proggres", type: "varchar" }, { name: "is_paused", type: "boolean" }, { name: "is_active", type: "boolean" }, { name: "is_regist", type: "boolean" }, { name: "is_route_revised_by_bl", type: "boolean" }, { name: "pppoe_secret", type: "varchar", key: "fk" }, { name: "team_id", type: "int", key: "fk" }, { name: "katim_nip", type: "int",key: "fk"}, { name: "helper_primary_nip", type: "int",key: "fk" }, { name: "helper_secondary_nip", type: "int",key: "fk" }, { name: "tgl_jadwal", type: "date" }, { name: "phase", type: "int" }, { name: "start", type: "datetime" }, { name: "end", type: "datetime" }, { name: "total_waktu_penarikan", type: "smallint" }, { name: "status_kabel", type: "varchar" }, { name: "kabel_history_id", type: "int",key: "fk" }, { name: "kabel_detail_history_id", type: "int",key: "fk" }, { name: "start_dropcore", type: "smallint" }, { name: "end_dropcore", type: "smallint" }, { name: "total_dropcore", type: "smallint" }, { name: "lepas_port", type: "boolean" }, { name: "pppoe_secret_cabut", type: "varchar" }, { name: "is_abnormal", type: "boolean" }, { name: "is_abnormal_asset_modem", type: "boolean" }, { name: "is_abnormal_modem", type: "boolean" }, { name: "keterangan_abnormal_modem", type: "varchar" }, { name: "kategori_abnormal_durasi", type: "text" }, { name: "keterangan_abnormal_durasi", type: "text" }, { name: "kategori_abnormal_jalur", type: "text" }, { name: "keterangan_abnormal_jalur", type: "text" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "psb_wo_steps", icon: "list-ordered", color: "red", fields: [{ name: "id", type: "bigint", key: "pk" }, { name: "code", type: "char" }, { name: "code_progress", type: "varchar" }, { name: "name", type: "varchar" }, { name: "description", type: "varchar" }, { name: "order", type: "int" }, { name: "is_last", type: "boolean" }, { name: "is_pausable", type: "boolean" }, { name: "is_picture", type: "boolean" }, { name: "is_data", type: "boolean" }, { name: "is_active", type: "boolean" }, { name: "variables", type: "json" }, { name: "default_variables", type: "json" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }, { name: "deleted_at", type: "timestamp" }] },
+                    { name: "psb_wo_logs", icon: "history", color: "red", fields: [{ name: "id", type: "bigint", key: "pk" }, { name: "psb_wo_id", type: "int", key: "fk" }, { name: "psb_wo_step_id", type: "bigint", key: "fk" }, { name: "started_at", type: "datetime" }, { name: "ended_at", type: "datetime" }, { name: "duration_seconds", type: "int" }, { name: "current_data", type: "json" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "psb_wo_pause_logs", icon: "pause-circle", color: "red", fields: [{ name: "id", type: "bigint", key: "pk" }, { name: "psb_wo_id", type: "int", key: "fk" }, { name: "psb_wo_step_id", type: "bigint", key: "fk" }, { name: "paused_at", type: "datetime" }, { name: "continued_at", type: "datetime" }, { name: "duration_seconds", type: "int" }, { name: "reason", type: "text" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "psb_wo_cuni_log_requests", icon: "send", color: "red", fields: [{ name: "id", type: "bigint", key: "pk" }, { name: "psb_wo_id", type: "int", key: "fk" }, { name: "pppoe_secret", type: "varchar", key: "fk" }, { name: "payload", type: "json" }, { name: "response", type: "json" }, { name: "response_status", type: "smallint" }, { name: "error_message", type: "text" }, { name: "is_retried", type: "boolean" }, { name: "is_success_retried", type: "boolean" }, { name: "retry_attempts", type: "int" }, { name: "last_attempt_at", type: "timestamp" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "migrations", icon: "database", color: "red", fields: [{ name: "id", type: "int", key: "pk" }, { name: "migration", type: "varchar" }, { name: "batch", type: "int" }] },
+                    { name: "distri_work_orders", icon: "truck", color: "red", fields: [{ name: "distri_work_orders_id", type: "int", key: "pk" }, { name: "branch_id", type: "int", key: "fk" }, { name: "spliters_id", type: "int", key: "fk" }, { name: "req_by", type: "varchar" }, { name: "proggress", type: "varchar" }, { name: "status_akhir", type: "varchar" }, { name: "team_id", type: "int", key: "fk" }, { name: "katim_id", type: "int",key: "fk" }, { name: "tgl_jadwal", type: "date" }, { name: "phase", type: "int" }, { name: "start", type: "datetime" }, { name: "end", type: "datetime" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "distri_spliters_route", icon: "navigation-2", color: "red", fields: [{name: "id_route", type: "int", key: "pk"}, {name: "spliters_id", type: "int", key: "fk"}, {name: "length", type: "varchar"},{name: "length_text", type: "varchar"},{name: "info", type: "varchar"}, {name: "points", type: "json"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },                    
+                    { name: "technician_teams", icon: "users", color: "red", fields: [{name: "id", type: "int", key: "pk"}, {name: "branch_company_id", type: "int", key: "fk"}, {name: "nama_team", type: "varchar"}, {name: "kategori_team", type: "enum"}, {name: "leader_nip", type: "int", key: "fk"},{name: "support_a", type: "int"},{name: "support_b", type: "int"}, {name: "is_active", type: "boolean"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "wo_dismantles", icon: "hammer", color: "red", fields: [{ name: "id", type: "bigint", key: "pk" }, { name: "sales_nip", type: "bigint", key: "fk" }, { name: "assign_by", type: "bigint",key: "fk" }, { name: "verification_by", type: "bigint",key: "fk" }, { name: "wo_dismantle_number", type: "varchar" }, { name: "pppoe_secret", type: "varchar", key: "fk" }, { name: "chance_ae", type: "int" }, { name: "accuracy_ae", type: "varchar" }, { name: "wo_dismantle_date", type: "date" }, { name: "wo_suggest_time", type: "time" }, { name: "wo_close_date", type: "date" }, { name: "wo_reschedule_date", type: "date" }, { name: "wo_reschedule_reason", type: "text" }, { name: "wo_reschedule_proof_path", type: "varchar" }, { name: "result_wo_dismantle", type: "varchar" }, { name: "decision_wo_dismantle", type: "varchar" }, { name: "status_wo_dismantle", type: "varchar" }, { name: "wo_information", type: "text" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "wo_dismantle_documents", icon: "image", color: "red", fields: [{name: "id", type: "bigint", key: "pk"}, {name: "wo_dismantle_number", type: "varchar", key: "fk"}, {name: "path", type: "varchar"}, {name: "type", type: "enum"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "wo_dismantle_logs", icon: "list", color: "red", fields: [{name: "id", type: "bigint", key: "pk"}, {name: "wo_dismantle_number", type: "varchar", key: "fk"}, {name: "old_status", type: "enum"}, {name: "new_status", type: "enum"},{name: "created_log", type: "datetime"},{name: "change_by", type: "bigint", key: "fk"} ,{name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "wo_isolir", icon: "shield-alert", color: "red", fields: [{ name: "id", type: "bigint", key: "pk" }, { name: "pppoe_secret", type: "varchar", key: "fk" }, { name: "monthly_bill_id", type: "bigint", key: "fk" }, { name: "expired_date", type: "date" }, { name: "sales_nip", type: "int", key: "fk" }, { name: "branch_id", type: "bigint", key: "fk" }, { name: "status", type: "enum" }, { name: "closed_reason", type: "enum" }, { name: "opened_at", type: "timestamp" }, { name: "closed_at", type: "timestamp" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }, { name: "deleted_at", type: "timestamp" }] },
+                    { name: "wo_isolir_visits", icon: "map-pin", color: "red", fields: [{ name: "id", type: "bigint", key: "pk" }, { name: "wo_isolir_id", type: "bigint", key: "fk" }, { name: "monthly_bill_id", type: "bigint", key: "fk" }, { name: "visit_date", type: "date" }, { name: "sales_nip", type: "int", key: "fk" }, { name: "customer_response_id", type: "bigint", key: "fk" }, { name: "issue_category_id", type: "bigint", key: "fk" }, { name: "description", type: "varchar" }, { name: "image_url", type: "varchar" }, { name: "lat", type: "decimal" }, { name: "lng", type: "decimal" }, { name: "validation_status", type: "enum" }, { name: "validated_by_nip", type: "int", key: "fk" }, { name: "validated_at", type: "timestamp" }, { name: "validation_note", type: "varchar" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "visit_customer_responses", icon: "message-circle", color: "red", fields: [{ name: "id", type: "bigint", key: "pk" }, { name: "name", type: "varchar" }, { name: "sort_order", type: "smallint" }, { name: "is_active", type: "boolean" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "visit_issue_categories", icon: "alert-circle", color: "red", fields: [{ name: "id", type: "bigint", key: "pk" }, { name: "name", type: "varchar" }, { name: "sort_order", type: "smallint" }, { name: "is_active", type: "boolean" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "wo_terminates", icon: "x-circle", color: "red", fields: [{ name: "id", type: "bigint", key: "pk" }, { name: "created_by", type: "bigint" }, { name: "pppoe_secret", type: "varchar", key: "fk" }, { name: "sn_modem", type: "varchar", key: "fk" }, { name: "suggest_date", type: "date" }, { name: "suggest_time", type: "time" }, { name: "completion_date", type: "date" }, { name: "decision_wo_terminate", type: "varchar" }, { name: "status_wo_terminate", type: "varchar" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "prospects_places", icon: "map", color: "red", fields: [{name: "id", type: "int", key: "pk"}, {name: "prospect_id", type: "bigint", key: "fk"}, {name: "length", type: "varchar"},{name: "length_text", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "prospects_points", icon: "map-pin-house", color: "red", fields: [{name: "id", type: "int", key: "pk"}, {name: "place_id", type: "bigint", key: "fk"}, {name: "lat", type: "varchar"},{name: "lng", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "splitter_requests", icon: "inbox", color: "red", fields: [{name: "id_splitter_request", type: "int", key: "pk"},{name: "warning_type", type: "varchar"}, {name: "splitter_id", type: "int", key: "fk"}, {name: "prospect_id", type: "int", key: "fk"}, {name: "status", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] }
+                ],
+                "griya_warehouse": [
+                    { name: "persediaans", icon: "package", color: "yellow", fields: [{name: "id_persediaan", type: "int", key: "pk"}, {name: "branch_id", type: "int", key: "fk"}, {name: "reff", type: "varchar"}, {name: "jenis", type: "varchar"}, {name: "merek", type: "varchar"},{name: "type", type: "varchar"},{name: "spesifikasi", type: "varchar"}, {name: "total_harga", type: "int"}, {name: "banyaknya", type: "mediumint"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "kabels", icon: "git-commit", color: "yellow", fields: [{name: "id_kabel", type: "int", key: "pk"}, {name: "branch_id", type: "int", key: "fk"}, {name: "persediaan_id", type: "int", key: "fk"}, {name: "no_urut", type: "int"},{name: "status", type: "varchar"}, {name: "panjang_kabel", type: "mediumint"}, {name: "start", type: "smallint"},{name: "end", type: "mediumint"},{name: "harga_per_hasbel", type: "varchar"},{name: "harga_per_meter", type: "varchar"},{name: "date_start", type: "datetime"},{name: "date_end", type: "date_time"},{name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "kabel_historys", icon: "clock", color: "yellow", fields: [{ name: "id_kabel_history", type: "int", key: "pk" }, { name: "kabel_id", type: "int", key: "fk" }, { name: "type_transaksi", type: "varchar" }, { name: "is_active", type: "boolean" }, { name: "is_wo_active", type: "boolean" }, { name: "panjang_kabel_h", type: "int" }, { name: "start_h", type: "int" }, { name: "end_h", type: "int" }, { name: "keterangan", type: "varchar" }, { name: "karyawan_nip", type: "bigint" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "kabel_history_details", icon: "file-text", color: "yellow", fields: [{ name: "id_kabel_detail_history", type: "int", key: "pk" }, { name: "history_kabel_id", type: "int", key: "fk" }, { name: "status_pemakaian", type: "varchar" }, { name: "start_d", type: "int" }, { name: "end_d", type: "int" }, { name: "is_kabel_sisa", type: "tinyint" }, { name: "karyawan_nip_use_kabel_sisa", type: "varchar" }, { name: "is_printed", type: "tinyint" }, { name: "panjang_terpakai", type: "int" }, { name: "panjang_tidak_terpakai", type: "int" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "cable_brands", icon: "bookmark", color: "yellow", fields: [{name: "id", type: "int", key: "pk"}, {name: "nama_brand", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "modems", icon: "box", color: "yellow", fields: [{ name: "id", type: "int", key: "pk" }, { name: "branch_id", type: "int", key: "fk" }, { name: "return_batch_id", type: "int", key: "fk" }, { name: "persediaan_id", type: "int", key: "fk" }, { name: "ref", type: "varchar" }, { name: "supplier", type: "varchar" }, { name: "brand", type: "varchar" }, { name: "type", type: "varchar" }, { name: "connector", type: "varchar" }, { name: "sn", type: "varchar" }, { name: "harga", type: "int" }, { name: "tanggal_belanja", type: "date" }, { name: "status", type: "varchar" }, { name: "pppoe_secret", type: "varchar", key: "fk" }, { name: "action_modem_date", type: "date" }, { name: "scanned_modem_date", type: "date" }, { name: "deleted_at", type: "timestamp" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "modems_historys", icon: "rotate-cw", color: "yellow", fields: [{ name: "id_modem_history", type: "int", key: "pk" }, { name: "sn_modem", type: "varchar", key: "fk" }, { name: "pppoe_secret", type: "varchar", key: "fk" }, { name: "start_using", type: "date" }, { name: "end_using", type: "date" }, { name: "couse_stop", type: "varchar" }, { name: "modem_replace_id", type: "varchar", key: "fk" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "modem_batches", icon: "layers", color: "yellow", fields: [{ name: "id", type: "int", key: "pk" }, { name: "batch_code", type: "varchar" }, { name: "branch_id", type: "int", key: "fk" }, { name: "batch_date", type: "date" }, { name: "batch_type", type: "enum" }, { name: "total_terminate", type: "int" }, { name: "total_replace", type: "int" }, { name: "total_lost", type: "int" }, { name: "total_ready", type: "int" }, { name: "total", type: "int" }, { name: "created_by", type: "int", key: "fk" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "modem_return_batches", icon: "archive", color: "yellow", fields: [{ name: "id", type: "int", key: "pk" }, { name: "batch_code", type: "varchar" }, { name: "branch_id", type: "int", key: "fk" }, { name: "batch_date", type: "date" }, { name: "total_terminate", type: "int" }, { name: "total_replace", type: "int" }, { name: "total_lost", type: "int" }, { name: "total", type: "int" }, { name: "created_by", type: "int", key: "fk" }, { name: "created_at", type: "timestamp" }, { name: "updated_at", type: "timestamp" }] },
+                    { name: "modem_return_batch_details", icon: "list", color: "yellow", fields: [{name: "id", type: "int", key: "pk"}, {name: "batch_id", type: "int", key: "fk"}, {name: "sn_modem", type: "char", key: "fk"}, {name: "status_before", type: "char"}, {name: "status_after", type: "char"},{name: "scan_type", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "modem_stock_opname_batch_details", icon: "clipboard-check", color: "yellow", fields: [{name: "id", type: "bigint", key: "pk"}, {name: "batch_id", type: "int", key: "fk"}, {name: "sn_modem", type: "varchar", key: "fk"}, {name: "status_stock_opname", type: "varchar"}, {name: "scan_type", type: "enum"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "modem_must_return", icon: "alert-octagon", color: "yellow", fields: [{name: "id", type: "int", key: "pk"}, {name: "batch_must_id", type: "int", key: "fk"},{name: "batch_now_id", type: "int", key: "fk"}, {name: "sn_modem", type: "varchar", key: "fk"}, {name: "status", type: "varchar"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] },
+                    { name: "qc_belanja", icon: "check-square", color: "yellow", fields: [{name: "id_qc_belanja", type: "int", key: "pk"}, {name: "nama_vendor", type: "int"}, {name: "created_at", type: "timestamp"}, {name: "updated_at", type: "timestamp"}] }
+                ]
+            }
+        };
+
+        // Flatten all tables into a single searchable array while retaining schema metadata
+        const allTables = [];
+        const schemaMap = {};
+        dbData.schemas.forEach(s => {
+            schemaMap[s.id] = s;
+            const tables = dbData.tables[s.id] || [];
+            tables.forEach(t => {
+                const outgoingRels = dbData.relations.filter(r => r.fromTable === t.name);
+                const incomingRels = dbData.relations.filter(r => r.toTable === t.name);
+                allTables.push({
+                    ...t,
+                    schemaId: s.id,
+                    schemaName: s.name,
+                    schemaDescription: s.description,
+                    badgeClass: s.badgeClass,
+                    dotClass: s.dotClass,
+                    outgoingRelations: outgoingRels,
+                    incomingRelations: incomingRels
+                });
+            });
+        });
+
+        // Map table name -> schemaId for quick reference lookup
+        const tableToSchemaMap = {};
+        allTables.forEach(t => {
+            tableToSchemaMap[t.name] = t.schemaId;
+        });
+
+        // State
+        let activeSchema = "all";
+        let searchQuery = "";
+        let isErdVisible = false;
+
+        // DOM Elements
+        const searchInput = document.getElementById('searchInput');
+        const schemaFilter = document.getElementById('schemaFilter');
+        const themeToggle = document.getElementById('themeToggle');
+        const sidebarNav = document.getElementById('sidebarNav');
+        const schemaPills = document.getElementById('schemaPills');
+        const tablesContainer = document.getElementById('tablesContainer');
+        const emptySearch = document.getElementById('emptySearch');
+        const scrollTopBtn = document.getElementById('scrollTopBtn');
+        const erdContainer = document.getElementById('erdContainer');
+        const statsBanner = document.getElementById('statsBanner');
+        const sidebarContainer = document.getElementById('sidebarContainer');
+        const searchWrapper = document.getElementById('searchWrapper');
+        const erdToggleText = document.getElementById('erdToggleText');
+
+        // Dark / Light Mode Toggle
+        themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+        });
+
+        // Toggle ERD View
+        function toggleErdView() {
+            isErdVisible = !isErdVisible;
+            if (isErdVisible) {
+                erdContainer.classList.remove('hidden');
+                tablesContainer.classList.add('hidden');
+                emptySearch.classList.add('hidden');
+                statsBanner.classList.add('hidden');
+                schemaPills.classList.add('hidden');
+                sidebarContainer.classList.add('hidden');
+                searchWrapper.classList.add('hidden');
+                erdToggleText.textContent = "Lihat Tabel";
+            } else {
+                erdContainer.classList.add('hidden');
+                tablesContainer.classList.remove('hidden');
+                statsBanner.classList.remove('hidden');
+                schemaPills.classList.remove('hidden');
+                sidebarContainer.classList.remove('hidden');
+                searchWrapper.classList.remove('hidden');
+                erdToggleText.textContent = "Diagram ERD";
+                applyFilters();
+            }
+        }
+
+        // Calculate Overview Statistics
+        function calculateStats() {
+            let totalColumns = 0;
+            allTables.forEach(t => {
+                totalColumns += t.fields.length;
+            });
+
+            document.getElementById('statTotalSchemas').textContent = dbData.schemas.length;
+            document.getElementById('statTotalTables').textContent = allTables.length;
+            document.getElementById('statTotalColumns').textContent = totalColumns;
+            document.getElementById('statTotalRelations').textContent = dbData.relations.length;
+            document.getElementById('tableCountBadge').textContent = allTables.length;
+        }
+
+        // Render Schema Quick Filter Pills
+        function renderSchemaPills() {
+            const pills = [
+                { id: "all", label: "Semua Schema", count: allTables.length, dot: "bg-brand-600" },
+                ...dbData.schemas.map(s => ({
+                    id: s.id,
+                    label: s.name,
+                    count: (dbData.tables[s.id] || []).length,
+                    dot: s.dotClass
+                }))
+            ];
+
+            schemaPills.innerHTML = pills.map(p => {
+                const isActive = activeSchema === p.id;
+                const activeClasses = isActive
+                    ? "bg-brand-600 text-white border-brand-600 shadow-sm"
+                    : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-500";
+                const countClasses = isActive
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400";
+
+                return `
+                    <button onclick="selectSchema('${p.id}')" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${activeClasses}">
+                        <span class="w-2 h-2 rounded-full ${isActive ? 'bg-white' : p.dot}"></span>
+                        <span class="font-mono">${p.label}</span>
+                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-sans ${countClasses}">${p.count}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectSchema(schemaId) {
+            activeSchema = schemaId;
+            schemaFilter.value = schemaId;
+            renderSchemaPills();
+            applyFilters();
+        }
+
+        // Group filtered tables by schema
+        function groupBySchema(tableList) {
+            return tableList.reduce((acc, table) => {
+                if (!acc[table.schemaId]) acc[table.schemaId] = [];
+                acc[table.schemaId].push(table);
+                return acc;
+            }, {});
+        }
+
+        // Render Sidebar Navigation
+        function renderSidebarNav(tableList) {
+            sidebarNav.innerHTML = '';
+            document.getElementById('tableCountBadge').textContent = tableList.length;
+
+            if (tableList.length === 0) {
+                sidebarNav.innerHTML = `<div class="text-xs text-slate-400 py-3 italic text-center">Tidak ada tabel ditemukan</div>`;
+                return;
+            }
+
+            const grouped = groupBySchema(tableList);
+
+            for (const [schemaId, tables] of Object.entries(grouped)) {
+                const schemaInfo = schemaMap[schemaId];
+                const groupDiv = document.createElement('div');
+                groupDiv.className = "space-y-1 mb-3";
+
+                groupDiv.innerHTML = `
+                    <div class="flex items-center justify-between px-2 py-1">
+                        <span class="text-[11px] font-bold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full ${schemaInfo.dotClass}"></span>
+                            ${schemaInfo.name}
+                        </span>
+                        <span class="text-[10px] text-slate-400">${tables.length}</span>
+                    </div>
+                    <div class="space-y-0.5">
+                        ${tables.map(t => `
+                            <a href="#table-${t.schemaId}-${t.name}" 
+                               class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 hover:text-brand-600 dark:hover:text-brand-400 transition-colors font-mono text-xs">
+                                <span class="truncate">${t.name}</span>
+                                <span class="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-400 px-1.5 py-0.2 rounded-md font-sans">${t.fields.length}</span>
+                            </a>
+                        `).join('')}
+                    </div>
+                `;
+                sidebarNav.appendChild(groupDiv);
+            }
+        }
+
+        // Helper to generate rich, domain-specific Indonesian description for every field
+        function getFieldNote(table, field) {
+            const fkRel = table.outgoingRelations.find(r => r.column === field.name);
+
+            // Kamus deskripsi spesifik berdasarkan kombinasi "nama_tabel.nama_kolom"
+            const specificNotes = {
+                // griya_company
+                "branches.company_id": "Referensi perusahaan induk (PT/entitas legal) yang membawahi kantor cabang ini.",
+                "branches.regional": "Wilayah atau area regional operasional tempat cabang berada (misal: Jawa Timur, Jabodetabek).",
+                "branches.prefix_radius_gateway": "Kode awalan (prefix) untuk penamaan gateway RADIUS pada cabang terkait.",
+                "branches.branch_name": "Nama resmi kantor cabang atau area operasional Griya ISP.",
+                "branches.kode_branch": "Kode unik singkat identitas cabang untuk penomoran dokumen, VA, dan transaksi.",
+                "branches.address": "Alamat fisik lengkap lokasi kantor cabang atau POP cabang.",
+                "branches.lat": "Koordinat garis lintang (Latitude) lokasi kantor cabang.",
+                "branches.lng": "Koordinat garis bujur (Longitude) lokasi kantor cabang.",
+                "branches.ip_host": "Alamat IP host server/router utama yang terhubung pada cabang ini.",
+                "branches.is_nas_juniper": "Penanda apakah perangkat NAS (Network Access Server) di cabang menggunakan Juniper (1 = Ya, 0 = Tidak).",
+
+                "companies.code": "Kode unik identitas entitas perusahaan (misal: GRIYA, DASARIA).",
+                "companies.name": "Nama resmi badan usaha / perusahaan dalam grup ERP.",
+
+                "cohort_payment_thresholds.billing_sequence": "Urutan bulan penagihan ke-N (cohort) sejak pelanggan aktif berlangganan.",
+                "cohort_payment_thresholds.percentage": "Persentase ambang batas (threshold) minimal pembayaran tertagih yang dijadikan target performa cohort.",
+
+                "divisions.nama_divisi": "Nama divisi atau departemen organisasi (misal: Sales, Teknisi, NOC, Warehouse, Finance).",
+
+                "users.branch_id": "Kantor cabang tempat karyawan atau pengguna sistem ini ditugaskan.",
+                "users.sales_salary_schema_id": "Skema perhitungan gaji dan komisi default yang berlaku untuk karyawan/sales ini.",
+                "users.is_admin": "Penanda hak akses administrator penuh pada sistem.",
+                "users.role": "Peran pengguna dalam aplikasi untuk pengaturan hak akses (RBAC).",
+                "users.status_pegawai": "Status kepegawaian aktif karyawan (misal: training, staff, off/resign).",
+                "users.off_date": "Tanggal efektif karyawan berhenti bekerja / nonaktif (resign/off).",
+                "users.nama_lengkap": "Nama panggilan atau nama tampilan singkat karyawan.",
+                "users.full_name": "Nama lengkap resmi karyawan sesuai identitas.",
+                "users.karyawan_nip": "Nomor Induk Pegawai (NIP) unik yang digunakan sebagai identitas login dan referensi transaksi.",
+                "users.division_id": "Divisi atau departemen tempat karyawan bernaung.",
+                "users.password": "Kata sandi terenkripsi (hash) untuk autentikasi login pengguna.",
+                "users.remember_token": "Token sesi autentikasi untuk menjaga status tetap login (Remember Me).",
+                "users.refresh_token_expiry": "Waktu kedaluwarsa refresh token untuk pembaruan sesi API/JWT.",
+
+                "service_packages.nama_layanan": "Nama paket layanan internet yang ditawarkan ke pelanggan (misal: Home 20 Mbps).",
+                "service_packages.speed": "Kecepatan bandwidth maksimal layanan dalam satuan Mbps.",
+                "service_packages.slug": "Pengenal URL-friendly / kode singkat paket layanan untuk integrasi sistem dan billing.",
+                "service_packages.harga": "Tarif berlangganan bulanan paket layanan dalam Rupiah.",
+                "service_packages.tag": "Label atau metadata tambahan paket dalam format JSON (misal: promo, kategori paket).",
+                "service_packages.formulir": "Penanda apakah paket layanan ini ditampilkan pada formulir pendaftaran pelanggan.",
+                "service_packages.is_active": "Status ketersediaan paket layanan (1 = Aktif dijual, 0 = Nonaktif).",
+
+                "sales_salary_schemas.schema_name": "Nama skema penggajian dan komisi tim sales.",
+                "sales_salary_schemas.base_salary": "Nominal gaji pokok bulanan yang diterima sales pada skema ini.",
+                "sales_salary_schemas.survey_rate": "Tarif insentif per aktivitas survei lokasi calon pelanggan.",
+                "sales_salary_schemas.schema_type": "Kategori/tipe skema penggajian (misal: reguler, senior, probation).",
+                "sales_salary_schemas.effective_from": "Tanggal mulai berlakunya skema penggajian ini.",
+                "sales_salary_schemas.document_url": "Tautan dokumen SK atau lampiran aturan skema penggajian.",
+                "sales_salary_schemas.is_active": "Status aktif skema gaji (1 = Aktif, 0 = Arsip).",
+
+                "sales_salary_schema_assignments.sales_nip": "NIP karyawan sales yang ditetapkan ke skema gaji tertentu.",
+                "sales_salary_schema_assignments.sales_salary_schema_id": "ID skema gaji yang diterapkan ke karyawan sales tersebut.",
+                "sales_salary_schema_assignments.assigned_from": "Tanggal mulai berlakunya penugasan skema gaji bagi sales tersebut.",
+                "sales_salary_schema_assignments.assigned_until": "Tanggal berakhirnya masa berlaku penugasan skema gaji (null jika masih berlaku).",
+
+                "tier_schemas.sales_scheme_id": "Skema gaji induk yang memiliki aturan tingkatan (tier) komisi ini.",
+                "tier_schemas.min_value": "Batas bawah jumlah pencapaian closing/penjualan pada tier ini.",
+                "tier_schemas.max_value": "Batas atas jumlah pencapaian closing/penjualan pada tier ini.",
+                "tier_schemas.amount": "Nominal bonus/komisi per unit atau total yang didapat saat mencapai tier ini.",
+
+                "cashback_schemas.sales_scheme_id": "Skema gaji induk yang mengatur ketentuan cashback.",
+                "cashback_schemas.category": "Kategori pemberian cashback (misal: referral, pelanggan baru, pembayaran awal).",
+                "cashback_schemas.max_value_static": "Batas maksimal kuota atau nilai statis cashback yang dapat diberikan.",
+                "cashback_schemas.percentage": "Persentase nilai cashback yang dihitung dari harga paket/pembayaran.",
+                "cashback_schemas.amount": "Nominal tetap (flat) cashback dalam Rupiah.",
+
+                "performance_schemas.sales_scheme_id": "Skema gaji induk yang mengatur penilaian performa KPI sales.",
+                "performance_schemas.component": "Nama komponen penilaian KPI (misal: Retensi Pelanggan, Ketepatan Survei).",
+                "performance_schemas.mode": "Metode perhitungan penilaian KPI (persentase, flat, atau threshold).",
+                "performance_schemas.min_threshold_closing": "Syarat minimal jumlah closing agar komponen performa ini cair.",
+                "performance_schemas.max_threshold_closing": "Batas maksimal jumlah closing yang diperhitungkan pada komponen performa.",
+                "performance_schemas.percentage": "Bobot persentase kontribusi komponen terhadap total insentif performa.",
+                "performance_schemas.is_threshold": "Penanda apakah komponen ini menggunakan sistem ambang batas minimal (1 = Ya).",
+
+                "growth_reward_schemas.sales_scheme_id": "Skema gaji induk yang mengatur bonus pertumbuhan (growth reward).",
+                "growth_reward_schemas.amount": "Nominal reward tambahan atas pertumbuhan pelanggan aktif.",
+                "growth_reward_schemas.closing_max": "Batas maksimal jumlah closing yang dihitung untuk growth reward.",
+
+                "kategori_customer_terminates.kategori": "Nama kategori alasan pelanggan berhenti berlangganan / putus layanan (misal: Pindah Rumah, Kendala Teknis, Ekonomi).",
+
+                // griya_sales
+                "cold_prospects.input_by": "NIP karyawan/sales yang pertama kali menginput data prospek mentah (lead).",
+                "cold_prospects.own_by": "NIP sales yang saat ini memegang kepemilikan dan bertanggung jawab mem-follow up prospek.",
+                "cold_prospects.lat_sales": "Koordinat Latitude posisi sales saat melakukan canvassing/input data.",
+                "cold_prospects.lng_sales": "Koordinat Longitude posisi sales saat melakukan canvassing/input data.",
+                "cold_prospects.history_status_id": "ID riwayat status follow-up terbaru dari prospek ini.",
+                "cold_prospects.status_id_now": "Status funnel penjualan prospek saat ini (misal: Baru, Follow Up, Berminat, Batal).",
+                "cold_prospects.status_id_awal": "Status awal prospek saat pertama kali masuk ke sistem.",
+                "cold_prospects.nama": "Nama lengkap calon pelanggan (prospek).",
+                "cold_prospects.no_tlp": "Nomor telepon atau WhatsApp calon pelanggan yang dapat dihubungi.",
+                "cold_prospects.alamat": "Alamat lengkap lokasi calon pelanggan.",
+                "cold_prospects.is_lost": "Penanda apakah prospek dinyatakan gagal/batal (lost lead).",
+                "cold_prospects.have_formulir": "Penanda apakah calon pelanggan sudah mengisi formulir pendaftaran online.",
+
+                "prospects.cold_prospect_id": "Referensi data lead awal (cold prospect) sebelum dikonversi menjadi prospek registrasi.",
+                "prospects.sales_nip_head": "NIP Kepala Tim / Koordinator Sales yang membawahi sales pengakuisisi.",
+                "prospects.sales_nip": "NIP sales utama yang menutup penjualan (closing) prospek ini.",
+                "prospects.sales_phones_id": "Nomor telepon operasional sales yang digunakan saat berkomunikasi dengan prospek.",
+                "prospects.sales_nip_survey": "NIP petugas/sales yang melakukan survei lapangan ke rumah calon pelanggan.",
+                "prospects.type_customer": "Kategori jenis pelanggan (misal: 1 = Residensial/Rumahan, 2 = Bisnis/SOHO).",
+                "prospects.status_lokasi_id": "Status kepemilikan rumah/lokasi pemasangan (misal: Milik Sendiri, Kontrak/Kos).",
+                "prospects.migrasi_user": "Penanda apakah calon pelanggan merupakan pelanggan pindahan (migrasi) dari ISP lain.",
+                "prospects.reason_use_id": "Alasan utama calon pelanggan memasang internet (misal: WFH, Sekolah, Hiburan).",
+                "prospects.service_packages_id": "Paket layanan internet yang dipilih oleh calon pelanggan.",
+                "prospects.metodes_id": "Sumber atau metode akuisisi prospek (misal: Door to Door, Brosur, Iklan Sosial Media).",
+                "prospects.coverage_areas_id": "Area jangkauan jaringan (coverage area) yang mencakup titik lokasi calon pelanggan.",
+                "prospects.spliter_id": "Perangkat splitter/ODP terdekat yang direncanakan untuk menyambung jalur pelanggan.",
+
+                "ddl_status.nama_status": "Nama tahapan status prospek pada daftar pilihan (dropdown list) sales.",
+                "ddl_status.is_ddl": "Penanda apakah status ditampilkan di dropdown sistem secara umum.",
+                "ddl_status.is_ddl_sales": "Penanda apakah status dapat dipilih langsung oleh tim sales di lapangan.",
+
+                "history_status.cold_prospect_id": "Prospek yang mengalami perubahan status follow-up.",
+                "history_status.status_id": "Status baru yang tercatat pada riwayat follow-up ini.",
+                "history_status.status_ke": "Urutan ke berapa perubahan status terjadi pada prospek ini.",
+                "history_status.follow_up_ke": "Urutan ke berapa upaya follow-up dilakukan oleh sales.",
+
+                "history_messages.history_status_id": "Referensi log status follow-up yang terkait dengan percakapan pesan ini.",
+                "history_messages.from_me": "Arah pesan komunikasi (1 = Dikirim oleh sistem/sales, 0 = Balasan dari calon pelanggan).",
+                "history_messages.message": "Isi teks percakapan WhatsApp/pesan antara sales dan calon pelanggan.",
+
+                "template_follow_ups.status_id": "Status prospek yang memicu penggunaan template pesan follow-up ini.",
+                "template_follow_ups.no_follow_ups": "Urutan follow-up ke-N untuk template pesan otomatis/semi-otomatis.",
+                "template_follow_ups.keterangan": "Kategori atau konteks situasi pengiriman template follow-up.",
+                "template_follow_ups.message": "Isi template teks pesan follow-up beserta variabel dinamisnya.",
+
+                "formulir_urls.cold_prospect_id": "Prospek yang diberikan tautan (link) unik pengisian formulir registrasi mandiri.",
+                "history_formulirs.url_id": "ID tautan formulir unik yang diakses oleh calon pelanggan.",
+                "history_formulirs.is_complete": "Penanda apakah calon pelanggan sudah menyelesaikan seluruh tahapan pengisian formulir.",
+                "formulirs_one_steps.is_used_before": "Penanda apakah pelanggan pernah menggunakan layanan internet/Griya sebelumnya.",
+                "formulirs_one_steps.nama_step_one": "Nama lengkap pendaftar yang diisi pada langkah pertama formulir.",
+
+                "sales_phones.provider": "Nama operator seluler kartu SIM (misal: Telkomsel, XL, Indosat).",
+                "sales_phones.no_tlp": "Nomor telepon/WhatsApp inventaris perusahaan yang dipegang oleh sales.",
+                "sales_phones.sales_nip": "NIP sales yang memegang dan bertanggung jawab atas nomor telepon inventaris tersebut.",
+
+                "metodes.metode": "Nama kanal/metode pemasaran (misal: Canvassing, Facebook Ads, Referral).",
+                "metodes.used": "Penanda apakah metode pemasaran ini masih aktif digunakan.",
+                "metodes.formulir": "Penanda apakah metode ini muncul sebagai pilihan di formulir pelanggan.",
+                "metodes.sales": "Penanda apakah metode ini muncul di aplikasi input sales.",
+
+                "providers.provider": "Nama master penyedia layanan telekomunikasi / operator seluler.",
+                "reason_uses.alasan": "Deskripsi alasan kebutuhan pemasangan layanan internet.",
+                "status_lokasi_dipasangs.nama_status": "Jenis status hunian/bangunan lokasi pemasangan (misal: Rumah Pribadi, Ruko, Kontrakan).",
+
+                "cold_prospects_charts.periode_date": "Tanggal periode pencatatan rekapitulasi performa prospek harian.",
+                "cold_prospects_charts.rekap_pagi": "Jumlah capaian prospek/canvassing yang tercatat pada sesi rekap pagi.",
+                "cold_prospects_charts.rekap_malam": "Jumlah capaian prospek/canvassing yang tercatat pada sesi rekap malam.",
+
+                // griya_coverage
+                "routers.router_ke": "Nomor urut identitas router core/distribusi pada jaringan.",
+                "routers.lokasipop": "Nama lokasi Point of Presence (POP) tempat perangkat router ditempatkan.",
+                "routers.ip_address": "Alamat IP manajemen perangkat router untuk komunikasi Mikrotik/Juniper & SNMP.",
+                "routers.port_snmp_router": "Nomor port protokol SNMP untuk pemantauan trafik dan kesehatan router.",
+
+                "routers_vlans.router_id": "Perangkat router induk tempat konfigurasi VLAN ini berada.",
+                "routers_vlans.pppoe_vlan_id": "Nomor ID VLAN yang dialokasikan untuk autentikasi dan trafik pelanggan PPPoE.",
+                "routers_vlans.hotspot_vlan_id": "Nomor ID VLAN yang dialokasikan untuk layanan Hotspot.",
+
+                "olts.olt_ke": "Nomor urut identitas perangkat OLT (Optical Line Terminal) di cabang.",
+                "olts.type": "Tipe atau merek hardware OLT yang digunakan (misal: ZTE C320, Huawei MA5608T).",
+                "olts.port_snmp": "Port SNMP perangkat OLT untuk monitoring sinyal optik dan status ONU.",
+                "olts.port_telnet": "Port Telnet/SSH perangkat OLT untuk eksekusi provisioning otomatis.",
+                "olts.community_ro": "String SNMP Community Read-Only untuk pembacaan data dari OLT.",
+                "olts.remote_vlan_id_backup": "VLAN ID cadangan untuk akses manajemen remote perangkat ONT/modem pelanggan.",
+                "olts.pppoe_vlan_id_backup": "VLAN ID cadangan untuk jalur PPPoE apabila jalur utama mengalami gangguan.",
+                "olts.hotspot_vlan_id_backup": "VLAN ID cadangan untuk jalur Hotspot.",
+
+                "olts_ports.olt_id": "Perangkat OLT induk yang memiliki port PON ini.",
+                "olts_ports.router_vlan_id": "Konfigurasi VLAN router yang dipetakan ke port OLT ini.",
+                "olts_ports.slot_ke": "Nomor slot kartu (board) pada chassis perangkat OLT.",
+                "olts_ports.port_ke": "Nomor port PON pada slot OLT tersebut.",
+                "olts_ports.kode_olt": "Kode numerik identifikasi kombinasi OLT, slot, dan port.",
+                "olts_ports.olt": "Label/nama identitas lengkap port OLT (misal: OLT1-0/1/1).",
+
+                "coverage_areas.polygon": "Data koordinat poligon batas wilayah jangkauan jaringan dalam format GeoJSON/JSON.",
+                "coverage_areas.olt_id": "Perangkat OLT utama yang melayani area jangkauan ini.",
+                "coverage_areas.olt_port_id": "Port PON OLT utama yang mendistribusikan sinyal ke area ini.",
+                "coverage_areas.nama_area": "Nama wilayah perumahan, desa, atau klaster jangkauan jaringan.",
+                "coverage_areas.kode_area": "Kode unik area jangkauan untuk penomoran ID pelanggan dan ODP.",
+                "coverage_areas.olt_backup": "Identitas perangkat OLT cadangan untuk area ini.",
+                "coverage_areas.kode_olt_backup": "Kode port OLT cadangan apabila terjadi failover.",
+                "coverage_areas.open_area": "Tanggal resmi area jaringan dibuka dan siap dipasarkan (Open Sale).",
+                "coverage_areas.penanggung_jawab": "Nama tokoh masyarakat, ketua RT/RW, atau PIC perizinan wilayah setempat.",
+                "coverage_areas.no_tlpn": "Nomor telepon kontak PIC perizinan wilayah setempat.",
+                "coverage_areas.file_proposal": "Path/tautan berkas dokumen proposal perizinan pembangunan jaringan.",
+                "coverage_areas.file_bak": "Path/tautan berkas Berita Acara Kesepakatan (BAK) pembukaan area.",
+                "coverage_areas.area_primary_id": "Referensi ke area induk (primary) jika area ini merupakan sub-area/perluasan.",
+                "coverage_areas.old_name_area": "Nama lama area sebelum dilakukan pemekaran atau perubahan penamaan.",
+                "coverage_areas.is_primary": "Penanda apakah area ini adalah area utama (1) atau sub-area pengembangan (0).",
+
+                "placements.area_id": "Area jangkauan tempat titik penempatan perangkat berada.",
+                "placements.nama_tempat": "Nama titik lokasi penempatan perangkat jaringan/ODP.",
+                "placements.tiang_id": "Referensi aset tiang tumpu tempat perangkat/ODP dipasang.",
+                "placements.jenis_tempat": "Jenis lokasi pemasangan perangkat (misal: Tiang Sendiri, Tiang PLN, Dinding).",
+
+                "pole.persediaan_id": "Referensi item stok material tiang pada inventaris gudang.",
+                "pole.ref": "Nomor referensi pengadaan atau kode batch aset tiang.",
+                "pole.vendor": "Nama pemasok/vendor penyedia tiang jaringan.",
+                "pole.tinggi": "Spesifikasi tinggi tiang dalam meter (misal: 7m, 9m).",
+                "pole.ukuran": "Spesifikasi diameter atau dimensi pipa tiang.",
+                "pole.tebal": "Ketebalan plat besi tiang dalam milimeter.",
+                "pole.harga": "Harga perolehan satuan aset tiang.",
+                "pole.nama_tiang": "Kode atau label penomoran fisik tiang di lapangan.",
+
+                "spliters.coverage_areas_primary_id": "Area jangkauan induk tempat perangkat splitter/ODP berada.",
+                "spliters.coverage_areas_id": "Sub-area/area jangkauan spesifik yang dilayani splitter ini.",
+                "spliters.type_spliter": "Rasio pembagian optik splitter (misal: 1:2, 1:4, 1:8, 1:16).",
+                "spliters.parent_id": "ID splitter hulu (level di atasnya, misal ODC/Splitter 1:4) yang menyuplai sinyal ke splitter ini.",
+                "spliters.area_ke": "Urutan penomoran area pada topologi splitter.",
+                "spliters.parent_ke": "Nomor port output pada splitter induk yang terhubung ke perangkat ini.",
+                "spliters.spliter_ke": "Nomor urut identitas splitter/ODP di dalam area tersebut.",
+                "spliters.jumlah_output": "Kapasitas total port keluaran (port pelanggan) pada splitter ini.",
+                "spliters.placement_id": "Titik lokasi/tiang fisik tempat box splitter/ODP terpasang.",
+                "spliters.is_ready": "Penanda apakah splitter sudah selesai dibangun dan siap menerima sambungan pelanggan.",
+                "spliters.status": "Status operasional dan ketersediaan kapasitas port pada splitter.",
+                "spliters.family_status": "Status hierarki jalur optik splitter dalam pohon distribusi.",
+                "spliters.parent_access_id": "ID akses port induk pada OLT/ODC.",
+                "spliters.is_show": "Penanda apakah titik splitter ditampilkan pada peta jangkauan aplikasi sales.",
+                "spliters.status_route": "Status validasi jalur penarikan kabel distribusi menuju splitter ini.",
+
+                "spliters_dampings.spliters_id": "Perangkat splitter/ODP yang diukur nilai redaman (damping) optiknya.",
+                "spliters_dampings.input": "Nilai daya sinyal optik masuk (RX input dalam dBm) sebelum masuk splitter.",
+                "spliters_dampings.p1": "Hasil pengukuran redaman sinyal optik (dBm) pada port output ke-1.",
+                "spliters_dampings.p2": "Hasil pengukuran redaman sinyal optik (dBm) pada port output ke-2.",
+                "spliters_dampings.p3": "Hasil pengukuran redaman sinyal optik (dBm) pada port output ke-3.",
+                "spliters_dampings.p4": "Hasil pengukuran redaman sinyal optik (dBm) pada port output ke-4.",
+                "spliters_dampings.p5": "Hasil pengukuran redaman sinyal optik (dBm) pada port output ke-5.",
+                "spliters_dampings.p6": "Hasil pengukuran redaman sinyal optik (dBm) pada port output ke-6.",
+                "spliters_dampings.p7": "Hasil pengukuran redaman sinyal optik (dBm) pada port output ke-7.",
+                "spliters_dampings.p8": "Hasil pengukuran redaman sinyal optik (dBm) pada port output ke-8.",
+
+                "spliters_route.spliters_id": "Perangkat splitter yang memiliki jalur penarikan kabel distribusi ini.",
+                "spliters_route.length": "Panjang jalur penarikan kabel distribusi dalam satuan meter.",
+                "spliters_route.length_text": "Teks format keterbacaan panjang jalur kabel (misal: 250 m).",
+                "spliters_route.info": "Catatan teknis mengenai kondisi jalur kabel distribusi.",
+                "spliters_route.points": "Kumpulan titik koordinat (polyline) jalur penarikan kabel dalam format JSON.",
+
+                "splitter_documents.wo_id": "Work Order pembangunan distribusi yang menghasilkan dokumentasi foto ini.",
+                "splitter_documents.port_ke": "Nomor port splitter yang difoto hasil pengukuran redamannya.",
+                "splitter_documents.category": "Kategori foto dokumentasi (misal: Foto ODP, Foto Redaman OPM, Foto Tiang).",
+                "splitter_documents.url": "Tautan/path penyimpanan file gambar dokumentasi splitter.",
+
+                "splitter_installations.wo_id": "Work Order pembangunan distribusi tempat instalasi dilakukan.",
+                "splitter_installations.category": "Kategori bukti pekerjaan instalasi fisik jaringan.",
+                "splitter_installations.url": "Tautan/path foto bukti penyelesaian instalasi splitter.",
+
+                // griya_customers
+                "customers.prospects_id": "Referensi data prospek registrasi asal sebelum diaktifkan menjadi pelanggan.",
+                "customers.pppoe_secret": "Username unik autentikasi PPPoE pelanggan pada server RADIUS/Mikrotik (berfungsi juga sebagai ID unik pelanggan).",
+                "customers.nama": "Nama lengkap pelanggan aktif.",
+                "customers.no_tlp": "Nomor telepon/WhatsApp utama pelanggan untuk notifikasi tagihan dan gangguan.",
+                "customers.resourcename": "Identitas nama perangkat/interface resource pada sistem jaringan.",
+                "customers.service_packages_id": "Paket layanan internet yang sedang digunakan pelanggan saat ini.",
+                "customers.coverage_areas_id": "Area jangkauan jaringan tempat pelanggan berlokasi.",
+                "customers.spliter_id": "Perangkat splitter/ODP tempat kabel dropcore pelanggan terhubung.",
+                "customers.sn_modem": "Nomor seri (Serial Number) perangkat ONT/modem yang terpasang di rumah pelanggan.",
+                "customers.no_onu": "Nomor urut registrasi ONU pelanggan pada port PON OLT terkait.",
+                "customers.pppoe_vlan_id": "VLAN ID PPPoE yang digunakan sesi internet pelanggan.",
+                "customers.hotspot_vlan_id": "VLAN ID Hotspot jika pelanggan menggunakan layanan hotspot.",
+                "customers.olt_rx": "Nilai redaman sinyal optik yang diterima OLT dari modem pelanggan (dalam dBm).",
+                "customers.onu_rx": "Nilai redaman sinyal optik yang diterima modem ONT pelanggan dari OLT (dalam dBm).",
+                "customers.va": "Nomor Virtual Account (VA) unik pelanggan untuk pembayaran tagihan bulanan.",
+                "customers.subscribe_start": "Tanggal mulai aktif berlangganan layanan internet.",
+                "customers.subscribe_expired": "Tanggal jatuh tempo masa aktif berlangganan periode berjalan.",
+                "customers.subscribe_status": "Status berlangganan pelanggan saat ini (misal: aktif, isolir, berhenti/terminate).",
+                "customers.cashback_receiver_id": "Referensi rekening bank pelanggan penerima pencairan cashback.",
+
+                "customers_alamat_maps.pppoe_secret": "Identitas PPPoE pelanggan pemilik data koordinat peta ini.",
+                "customers_alamat_maps.m_type": "Jenis bangunan atau tipe alamat hasil geocoding peta.",
+                "customers_alamat_maps.m_no": "Nomor rumah/bangunan pada peta.",
+                "customers_alamat_maps.m_jln": "Nama jalan lokasi rumah pelanggan.",
+                "customers_alamat_maps.m_kel": "Nama kelurahan atau desa lokasi pelanggan.",
+                "customers_alamat_maps.m_kec": "Nama kecamatan lokasi pelanggan.",
+                "customers_alamat_maps.m_kota": "Nama kota atau kabupaten lokasi pelanggan.",
+
+                "customers_alamat_terpasang.pppoe_secret": "Identitas PPPoE pelanggan pemilik alamat instalasi fisik ini.",
+                "customers_alamat_terpasang.alamat": "Alamat lengkap tempat perangkat dan layanan terpasang.",
+
+                "customers_places.prospect_id": "Referensi prospek pemilik jalur penarikan kabel dropcore.",
+                "customers_places.length": "Estimasi/hasil ukur panjang jalur penarikan kabel ke rumah pelanggan (meter).",
+                "customers_places.length_text": "Teks keterbacaan jarak penarikan kabel dropcore.",
+
+                "customers_points.place_id": "Referensi jalur penarikan pelanggan yang memiliki titik koordinat ini.",
+
+                "customer_document_details.customer_id": "ID pelanggan pemilik dokumen identitas/instalasi ini.",
+                "customer_document_details.url": "Tautan/path penyimpanan file dokumen pelanggan.",
+                "customer_document_details.category": "Jenis dokumen pelanggan (misal: Foto KTP, Foto Rumah, Foto Selfie).",
+
+                "customer_banks.customer_id": "ID pelanggan pemilik rekening bank.",
+                "customer_banks.inactived_by": "NIP user/admin yang menonaktifkan data rekening bank ini.",
+                "customer_banks.input_by": "NIP user/sales yang menginput data rekening bank pelanggan.",
+                "customer_banks.inquiry_key": "Kunci/token hasil validasi rekening dari API payment gateway.",
+                "customer_banks.bank_code": "Kode kliring/transfer bank tujuan (misal: 014 untuk BCA, 002 untuk BRI).",
+                "customer_banks.bank_name": "Nama institusi bank tujuan pencairan dana.",
+                "customer_banks.fee_transfer": "Biaya administrasi transfer antarbank yang dikenakan.",
+                "customer_banks.account_holder": "Nama pemilik rekening sesuai buku tabungan/hasil inquiry bank.",
+                "customer_banks.account_number": "Nomor rekening bank tujuan pencairan.",
+                "customer_banks.status": "Status persetujuan data rekening di internal sistem.",
+                "customer_banks.account_status": "Status keaktifan rekening bank.",
+                "customer_banks.is_blocked": "Penanda apakah rekening diblokir dari transaksi pencairan.",
+                "customer_banks.approve_datetime": "Waktu persetujuan verifikasi rekening oleh finance/admin.",
+                "customer_banks.inactive_reason": "Alasan penonaktifan rekening bank.",
+                "customer_banks.inactive_datetime": "Waktu ketika rekening dinonaktifkan.",
+                "customer_banks.last_chat_datetime": "Waktu komunikasi/konfirmasi terakhir dengan pelanggan terkait rekening.",
+
+                "customers_terminates.pppoe_secret": "Identitas PPPoE pelanggan yang dilakukan pemutusan berlangganan (terminate).",
+                "customers_terminates.status_berlangganan": "Status akhir berlangganan setelah proses pemutusan.",
+                "customers_terminates.spliter_id": "Perangkat splitter/ODP asal tempat port pelanggan dilepas.",
+                "customers_terminates.port_access": "Nomor port pada splitter yang dikosongkan kembali.",
+                "customers_terminates.no_onu": "Nomor ONU pada OLT yang dihapus konfigurasinya.",
+                "customers_terminates.path_bukti_chat": "Path file bukti percakapan permintaan berhenti berlangganan dari pelanggan.",
+                "customers_terminates.date_terminate": "Tanggal efektif pemutusan layanan pelanggan.",
+                "customers_terminates.kategori_id": "Kategori alasan berhenti berlangganan.",
+                "customers_terminates.keterangan": "Catatan detail alasan dan kronologi pemutusan layanan.",
+
+                "customer_aktifs.total_customer": "Jumlah akumulasi total pelanggan aktif pada periode pencatatan.",
+                "customer_aktifs.periode": "Tanggal periode snapshot perhitungan jumlah pelanggan aktif.",
+
+                "history_customer_isolirs.personal_id": "ID pelanggan yang tercatat dalam log penjadwalan notifikasi & isolir.",
+                "history_customer_isolirs.date_isolir": "Tanggal eksekusi isolir layanan akibat keterlambatan pembayaran.",
+                "history_customer_isolirs.time": "Jam eksekusi proses isolir/notifikasi.",
+                "history_customer_isolirs.is_isolir": "Penanda apakah sistem telah memblokir/mengisolir akses internet pelanggan.",
+                "history_customer_isolirs.is_hm2_msg": "Penanda apakah pesan pengingat tagihan H-2 jatuh tempo sudah terkirim.",
+                "history_customer_isolirs.is_hm0_msg": "Penanda apakah pesan pengingat tagihan hari H jatuh tempo sudah terkirim.",
+                "history_customer_isolirs.is_hp7_msg": "Penanda apakah pesan pemberitahuan H+7 setelah jatuh tempo sudah terkirim.",
+
+                "history_layanans.va": "Nomor Virtual Account pelanggan yang mengajukan perubahan paket layanan.",
+                "history_layanans.status": "Status pengajuan perubahan paket (upgrade/downgrade).",
+                "history_layanans.subscribe_expired": "Tanggal jatuh tempo saat perubahan paket dijadwalkan berlaku.",
+                "history_layanans.from_pakets_id": "ID paket layanan lama sebelum perubahan.",
+                "history_layanans.to_pakets_id": "ID paket layanan baru tujuan upgrade/downgrade.",
+                "history_layanans.is_apply": "Penanda apakah profil kecepatan paket baru sudah diterapkan di RADIUS/OLT.",
+                "history_layanans.apply_time": "Waktu aktual perubahan profil paket diterapkan ke jaringan.",
+
+                "history_paids.trx_id": "ID transaksi unik pembayaran dari sistem billing / payment gateway.",
+                "history_paids.merchant_id": "ID merchant terdaftar pada penyedia payment gateway.",
+                "history_paids.merchant": "Nama entitas merchant penerima pembayaran.",
+                "history_paids.channel": "Kanal pembayaran yang digunakan pelanggan (misal: VA Bank, QRIS, Minimarket).",
+                "history_paids.va": "Nomor Virtual Account pelanggan yang dibayarkan.",
+                "history_paids.payment_reff": "Nomor referensi bukti bayar dari bank atau payment gateway.",
+                "history_paids.payment_date": "Tanggal dan jam transaksi pembayaran berhasil diterima.",
+                "history_paids.payment_status_code": "Kode status transaksi dari payment gateway (misal: 200 / SUCCESS).",
+                "history_paids.payment_status_decsc": "Deskripsi status transaksi pembayaran.",
+                "history_paids.bill_total": "Total nominal tagihan pokok sebelum diskon.",
+                "history_paids.payment_total": "Total nominal uang yang dibayarkan oleh pelanggan.",
+                "history_paids.payment_channel_uid": "Kode unik kanal pembayaran pada gateway.",
+                "history_paids.payment_channel": "Nama spesifik bank/gerai tempat pelanggan membayar (misal: BCA VA, Alfamart).",
+                "history_paids.signature": "Tanda tangan kriptografi (hash signature) untuk validasi keamanan callback pembayaran.",
+                "history_paids.subscribe_status": "Status berlangganan pelanggan sesaat sebelum pembayaran diproses.",
+                "history_paids.messages_id": "Referensi log pesan notifikasi tagihan yang terkait dengan pembayaran ini.",
+                "history_paids.diffBayar": "Selisih hari antara tanggal pembayaran dengan tanggal jatuh tempo (negatif = bayar lebih awal, positif = telat).",
+                "history_paids.kirim_accounting": "Penanda apakah jurnal pembayaran sudah dikirim ke sistem akuntansi utama.",
+                "history_paids.kirim_accounting_griya": "Penanda apakah data transaksi sudah disinkronkan ke pembukuan internal Griya.",
+                "history_paids.kirim_wa": "Penanda apakah kuitansi/notifikasi pembayaran berhasil terkirim via WhatsApp.",
+                "history_paids.hidupkan_radius": "Penanda apakah sistem telah membuka isolir (mengaktifkan kembali) sesi RADIUS pelanggan.",
+                "history_paids.tipe_transaksi": "Jenis transaksi pembayaran (misal: Registrasi Awal, Perpanjangan Bulanan).",
+                "history_paids.exp_date": "Tanggal masa aktif baru yang diberikan setelah pembayaran lunas.",
+                "history_paids.tgl_jatuh_tempo_sebelumnya": "Tanggal jatuh tempo sebelum transaksi pembayaran ini masuk.",
+                "history_paids.tgl_jatuh_tempo_selanjutnya": "Tanggal jatuh tempo periode berikutnya setelah pembayaran lunas.",
+                "history_paids.nominal_discount": "Besaran potongan harga atau diskon yang diberikan pada transaksi ini.",
+                "history_paids.slug_paket": "Kode slug paket layanan yang dibayarkan pada transaksi ini.",
+
+                "recurring_billings.va": "Nomor Virtual Account pelanggan yang ditagih secara berulang.",
+                "recurring_billings.service_packages_id": "Paket layanan yang menjadi dasar nominal tagihan berulang.",
+                "recurring_billings.subscribe_status": "Status berlangganan saat tagihan berulang diterbitkan.",
+                "recurring_billings.exp_date": "Tanggal jatuh tempo pembayaran tagihan periode ini.",
+                "recurring_billings.amount": "Nominal tagihan yang harus dibayar pelanggan.",
+                "recurring_billings.terbayar": "Status pelunasan tagihan (1 = Sudah lunas, 0 = Belum dibayar).",
+                "recurring_billings.history_paids_id": "Referensi transaksi pembayaran yang melunasi tagihan berulang ini.",
+                "recurring_billings.modified": "Waktu terakhir pembaruan status tagihan berulang.",
+
+                "recuiring_billings_errors.history_paids_id": "Transaksi pembayaran yang mengalami kegagalan saat pemrosesan recurring billing.",
+                "recuiring_billings_errors.keterangan": "Pesan error atau penyebab kegagalan pembaruan tagihan berulang.",
+
+                "monthly_bills.pppoe_secret": "Identitas PPPoE pelanggan pemilik tagihan bulanan (cohort billing) ini.",
+                "monthly_bills.history_paid_id": "Referensi transaksi pembayaran jika tagihan bulanan ini telah dilunasi.",
+                "monthly_bills.period": "Bulan dan tahun periode penagihan (format tanggal awal bulan).",
+                "monthly_bills.billing_sequence": "Urutan bulan ke-N tagihan sejak pelanggan pertama kali berlangganan.",
+                "monthly_bills.expired_date": "Batas tanggal jatuh tempo pembayaran untuk periode tagihan ini.",
+                "monthly_bills.subscribe_status_in_payment": "Status berlangganan pelanggan pada saat pembayaran dilakukan.",
+                "monthly_bills.recurring_status": "Status siklus penagihan berulang (misal: paid, unpaid, isolir, churn).",
+                "monthly_bills.diff_payment": "Selisih hari antara tanggal bayar dengan tanggal jatuh tempo.",
+                "monthly_bills.bill_total": "Nominal tagihan kotor sebelum dikurangi diskon.",
+                "monthly_bills.discount": "Nominal diskon/potongan pada tagihan bulan tersebut.",
+                "monthly_bills.payment_total": "Nominal bersih yang dibayarkan pelanggan.",
+
+                "retention_api_failures.pppoe_secret": "Identitas PPPoE pelanggan yang gagal disinkronkan ke API layanan retensi.",
+                "retention_api_failures.request_payload": "Data JSON payload yang dikirimkan saat memanggil API retensi.",
+                "retention_api_failures.error_message": "Pesan kesalahan dari server tujuan atau jaringan saat gagal kirim.",
+                "retention_api_failures.error_status": "Kode status HTTP response error (misal: 500, 422, 408).",
+                "retention_api_failures.attempts": "Jumlah percobaan pengiriman ulang (retry) yang telah dilakukan.",
+                "retention_api_failures.last_attempt_at": "Waktu percobaan pengiriman terakhir.",
+                "retention_api_failures.resolved_at": "Waktu ketika kegagalan berhasil diatasi / terkirim sukses.",
+
+                "messages.error": "Penanda apakah pengiriman pesan notifikasi mengalami kegagalan (1 = Error).",
+                "messages.error_timstamp": "Waktu terjadinya kegagalan pengiriman pesan.",
+                "messages.status_pesan": "Jenis/tahapan pesan notifikasi (misal: Tagihan H-2, Isolir, Lunas).",
+                "messages.subscribe_expired_messages": "Tanggal jatuh tempo berlangganan yang dicantumkan dalam isi pesan.",
+                "messages.pppoe_secret": "Identitas PPPoE pelanggan penerima pesan notifikasi.",
+                "messages.terbayar": "Status apakah tagihan yang diingatkan pada pesan ini sudah dibayar.",
+                "messages.pesan_terkirim": "Penanda apakah pesan WhatsApp berhasil terkirim ke nomor pelanggan.",
+                "messages.pesan_terkirim_tmstamp": "Waktu aktual pesan berhasil terkirim.",
+                "messages.radius_off": "Jadwal waktu pemutusan akses internet (isolir) di server RADIUS.",
+                "messages.radius_off_tmstamp": "Waktu aktual perintah pemutusan RADIUS dieksekusi.",
+
+                "messages_error_logs.pos": "Lokasi/modul proses dalam sistem tempat terjadinya error pengiriman pesan.",
+                "messages_error_logs.couse": "Detail penyebab atau pesan exception error yang terjadi.",
+
+                "modem_replaces.status": "Status pengajuan penggantian perangkat modem pelanggan.",
+                "modem_replaces.Status_progress": "Tahapan progres pengerjaan penggantian modem di lapangan.",
+                "modem_replaces.pppoe_secret": "Identitas PPPoE pelanggan yang modemnya diganti.",
+                "modem_replaces.sn_lama": "Serial Number modem lama yang rusak/ditarik dari pelanggan.",
+                "modem_replaces.sn_baru": "Serial Number modem baru yang dipasang sebagai pengganti.",
+                "modem_replaces.keterangan": "Alasan atau kronologi kerusakan sehingga modem perlu diganti.",
+
+                // griya_oprasional
+                "psb_work_orders.status_wo": "Status keseluruhan Work Order Pasang Baru (misal: Open, Scheduled, Done, Cancel).",
+                "psb_work_orders.current_step_id": "Tahapan/langkah pengerjaan (step) terkini yang sedang dijalankan teknisi di lapangan.",
+                "psb_work_orders.status_proggres": "Label progres detail instalasi saat ini.",
+                "psb_work_orders.is_paused": "Penanda apakah pengerjaan WO sedang dijeda/ditunda sementara (1 = Pause).",
+                "psb_work_orders.is_active": "Penanda apakah Work Order dalam status aktif berjalan.",
+                "psb_work_orders.is_regist": "Penanda apakah konfigurasi ONU/PPPoE pelanggan sudah berhasil diregistrasi ke OLT.",
+                "psb_work_orders.is_route_revised_by_bl": "Penanda apakah rute penarikan kabel telah direvisi oleh Branch Leader.",
+                "psb_work_orders.pppoe_secret": "Identitas PPPoE calon pelanggan yang akan dipasang layanannya.",
+                "psb_work_orders.team_id": "Tim teknisi lapangan yang ditugaskan mengerjakan instalasi PSB ini.",
+                "psb_work_orders.katim_nip": "NIP Kepala Tim (Katim) teknisi yang memimpin pengerjaan WO.",
+                "psb_work_orders.helper_primary_nip": "NIP teknisi pendamping (helper) utama dalam tim.",
+                "psb_work_orders.helper_secondary_nip": "NIP teknisi pendamping kedua (jika ada).",
+                "psb_work_orders.tgl_jadwal": "Tanggal rencana jadwal kunjungan pemasangan ke rumah pelanggan.",
+                "psb_work_orders.phase": "Sesi waktu/kloter pengerjaan pada hari jadwal tersebut (misal: Phase 1 Pagi, Phase 2 Siang).",
+                "psb_work_orders.start": "Waktu aktual teknisi mulai mengerjakan Work Order.",
+                "psb_work_orders.end": "Waktu aktual teknisi menyelesaikan seluruh proses instalasi.",
+                "psb_work_orders.total_waktu_penarikan": "Durasi total waktu penarikan kabel instalasi dalam satuan menit.",
+                "psb_work_orders.status_kabel": "Jenis/kondisi kabel dropcore yang digunakan (misal: Kabel Baru, Kabel Sisa).",
+                "psb_work_orders.kabel_history_id": "Referensi hasbel/gulungan kabel yang diambil tim teknisi.",
+                "psb_work_orders.kabel_detail_history_id": "Referensi log detail pemakaian meteran kabel untuk WO ini.",
+                "psb_work_orders.start_dropcore": "Angka meteran awal pada jaket kabel dropcore sebelum ditarik.",
+                "psb_work_orders.end_dropcore": "Angka meteran akhir pada jaket kabel dropcore setelah dipotong.",
+                "psb_work_orders.total_dropcore": "Total panjang kabel dropcore yang terpakai dalam meter.",
+                "psb_work_orders.lepas_port": "Penanda apakah teknisi melepas port pelanggan lama yang sudah putus untuk dipakai ulang.",
+                "psb_work_orders.pppoe_secret_cabut": "Identitas PPPoE pelanggan lama yang port-nya dicabut apabila lepas_port bernilai true.",
+                "psb_work_orders.is_abnormal": "Penanda umum jika ditemukan anomali/ketidaksesuaian pada hasil instalasi.",
+                "psb_work_orders.is_abnormal_asset_modem": "Penanda ketidaksesuaian serial number atau aset modem yang digunakan.",
+                "psb_work_orders.is_abnormal_modem": "Penanda jika sinyal atau kondisi fisik modem terdeteksi abnormal.",
+                "psb_work_orders.keterangan_abnormal_modem": "Catatan penjelasan mengenai keabnormalan perangkat modem.",
+                "psb_work_orders.kategori_abnormal_durasi": "Kategori penyebab durasi pengerjaan melebihi standar SLA.",
+                "psb_work_orders.keterangan_abnormal_durasi": "Penjelasan detail keterlambatan durasi pengerjaan.",
+                "psb_work_orders.kategori_abnormal_jalur": "Kategori penyebab panjang/jalur tarikan kabel menyimpang dari survei.",
+                "psb_work_orders.keterangan_abnormal_jalur": "Penjelasan detail perbedaan jalur penarikan kabel di lapangan.",
+
+                "psb_wo_steps.code": "Kode singkat unik tahapan langkah kerja PSB.",
+                "psb_wo_steps.code_progress": "Kode status progres yang dipetakan ke Work Order saat langkah ini dicapai.",
+                "psb_wo_steps.name": "Nama langkah kerja instalasi (misal: Tiba di Lokasi, Tarik Kabel, Aktivasi Modem).",
+                "psb_wo_steps.description": "Panduan atau deskripsi instruksi kerja bagi teknisi pada langkah ini.",
+                "psb_wo_steps.order": "Nomor urut langkah dalam alur kerja standar PSB.",
+                "psb_wo_steps.is_last": "Penanda apakah langkah ini merupakan langkah terakhir penyelesaian WO.",
+                "psb_wo_steps.is_pausable": "Penanda apakah WO diizinkan untuk di-pause pada langkah ini.",
+                "psb_wo_steps.is_picture": "Penanda apakah teknisi wajib mengunggah foto bukti pada langkah ini.",
+                "psb_wo_steps.is_data": "Penanda apakah teknisi wajib mengisi input data teknis pada langkah ini.",
+                "psb_wo_steps.variables": "Definisi skema variabel input dinamis (JSON) yang harus diisi teknisi.",
+                "psb_wo_steps.default_variables": "Nilai bawaan (default) untuk variabel input pada langkah ini.",
+
+                "psb_wo_logs.psb_wo_id": "Work Order PSB yang dicatat riwayat pengerjaan langkahnya.",
+                "psb_wo_logs.psb_wo_step_id": "Tahapan langkah kerja PSB yang dijalankan pada log ini.",
+                "psb_wo_logs.started_at": "Waktu teknisi memulai langkah kerja tersebut.",
+                "psb_wo_logs.ended_at": "Waktu teknisi menyelesaikan langkah kerja tersebut.",
+                "psb_wo_logs.duration_seconds": "Lama waktu pengerjaan langkah tersebut dalam satuan detik.",
+                "psb_wo_logs.current_data": "Rekaman data teknis dan tautan foto yang disubmit teknisi pada langkah ini (JSON).",
+
+                "psb_wo_pause_logs.psb_wo_id": "Work Order PSB yang mengalami penundaan (pause).",
+                "psb_wo_pause_logs.psb_wo_step_id": "Tahapan langkah kerja saat WO dijeda.",
+                "psb_wo_pause_logs.paused_at": "Waktu mulai penjeda-an (pause) pekerjaan.",
+                "psb_wo_pause_logs.continued_at": "Waktu pekerjaan dilanjutkan kembali (resume).",
+                "psb_wo_pause_logs.duration_seconds": "Total durasi waktu jeda dalam satuan detik.",
+                "psb_wo_pause_logs.reason": "Alasan penundaan pekerjaan (misal: Hujan deras, Pelanggan belum di rumah).",
+
+                "psb_wo_cuni_log_requests.psb_wo_id": "Work Order PSB yang memicu permintaan provisioning ke sistem CUNI/OLT.",
+                "psb_wo_cuni_log_requests.pppoe_secret": "Identitas PPPoE pelanggan yang diprovisioning.",
+                "psb_wo_cuni_log_requests.payload": "Data request JSON yang dikirim ke API provisioning CUNI.",
+                "psb_wo_cuni_log_requests.response": "Data balasan JSON yang diterima dari API CUNI.",
+                "psb_wo_cuni_log_requests.response_status": "Kode status HTTP response dari API CUNI.",
+                "psb_wo_cuni_log_requests.error_message": "Pesan error apabila proses provisioning gagal.",
+                "psb_wo_cuni_log_requests.is_retried": "Penanda apakah permintaan yang gagal telah dicoba kirim ulang.",
+                "psb_wo_cuni_log_requests.is_success_retried": "Penanda apakah percobaan pengiriman ulang berhasil sukses.",
+                "psb_wo_cuni_log_requests.retry_attempts": "Jumlah percobaan retry yang sudah dieksekusi.",
+                "psb_wo_cuni_log_requests.last_attempt_at": "Waktu eksekusi percobaan terakhir.",
+
+                "migrations.migration": "Nama file migrasi skema database Laravel pada layanan operasional.",
+                "migrations.batch": "Nomor urut batch eksekusi perintah artisan migrate.",
+
+                "distri_work_orders.spliters_id": "Perangkat splitter/ODP yang akan dibangun atau diperbaiki pada WO distribusi.",
+                "distri_work_orders.req_by": "Nama/NIP pihak yang mengajukan permintaan pembangunan distribusi.",
+                "distri_work_orders.proggress": "Tahapan progres pengerjaan jaringan distribusi saat ini.",
+                "distri_work_orders.status_akhir": "Status hasil akhir pengerjaan WO distribusi.",
+                "distri_work_orders.team_id": "Tim teknisi distribusi yang bertugas.",
+                "distri_work_orders.katim_id": "NIP Kepala Tim teknisi distribusi.",
+                "distri_work_orders.tgl_jadwal": "Tanggal jadwal pengerjaan pembangunan jaringan distribusi.",
+                "distri_work_orders.phase": "Sesi jadwal pengerjaan distribusi.",
+
+                "distri_spliters_route.spliters_id": "Perangkat splitter tujuan dari jalur kabel distribusi yang dibangun.",
+                "distri_spliters_route.length": "Panjang realisasi tarikan kabel distribusi di lapangan (meter).",
+                "distri_spliters_route.length_text": "Teks keterbacaan panjang kabel distribusi.",
+                "distri_spliters_route.info": "Catatan lapangan terkait rute kabel distribusi.",
+                "distri_spliters_route.points": "Koordinat polyline rute kabel distribusi aktual dalam format JSON.",
+
+                "technician_teams.branch_company_id": "Kantor cabang tempat tim teknisi ini beroperasi.",
+                "technician_teams.nama_team": "Nama regu/tim teknisi (misal: Tim PSB 01, Tim Distri A).",
+                "technician_teams.kategori_team": "Spesialisasi jenis pekerjaan tim (misal: PSB, Distribusi, Maintenance).",
+                "technician_teams.leader_nip": "NIP Kepala Tim (Katim) yang memimpin regu teknisi.",
+                "technician_teams.support_a": "NIP anggota teknisi pendamping pertama.",
+                "technician_teams.support_b": "NIP anggota teknisi pendamping kedua.",
+
+                "wo_dismantles.sales_nip": "NIP petugas/sales retensi yang ditugaskan melakukan penagihan atau pencabutan.",
+                "wo_dismantles.assign_by": "NIP admin/koordinator yang menugaskan WO dismantle.",
+                "wo_dismantles.verification_by": "NIP supervisor/admin yang memverifikasi hasil kunjungan dismantle.",
+                "wo_dismantles.wo_dismantle_number": "Nomor dokumen unik Work Order pencabutan/penagihan.",
+                "wo_dismantles.pppoe_secret": "Identitas PPPoE pelanggan yang masuk daftar kunjungan dismantle.",
+                "wo_dismantles.chance_ae": "Jumlah kesempatan/upaya penawaran retensi oleh Account Executive.",
+                "wo_dismantles.accuracy_ae": "Tingkat akurasi hasil penanganan/prediksi oleh AE.",
+                "wo_dismantles.wo_dismantle_date": "Tanggal jadwal kunjungan dismantle ke lokasi pelanggan.",
+                "wo_dismantles.wo_suggest_time": "Estimasi jam kunjungan yang disarankan.",
+                "wo_dismantles.wo_close_date": "Tanggal penyelesaian dan penutupan WO dismantle.",
+                "wo_dismantles.wo_reschedule_date": "Tanggal jadwal ulang apabila kunjungan sebelumnya tertunda.",
+                "wo_dismantles.wo_reschedule_reason": "Alasan dilakukannya penjadwalan ulang kunjungan.",
+                "wo_dismantles.wo_reschedule_proof_path": "Path foto/dokumen bukti alasan reschedule.",
+                "wo_dismantles.result_wo_dismantle": "Hasil akhir kunjungan lapangan (misal: Bayar di Tempat, Tarik Modem, Janji Bayar).",
+                "wo_dismantles.decision_wo_dismantle": "Keputusan tindak lanjut dari manajemen atas hasil kunjungan.",
+                "wo_dismantles.status_wo_dismantle": "Status terkini alur kerja WO dismantle.",
+                "wo_dismantles.wo_information": "Catatan tambahan hasil interaksi dengan pelanggan di lapangan.",
+
+                "wo_dismantle_documents.wo_dismantle_number": "Nomor WO dismantle yang memiliki berkas dokumentasi ini.",
+                "wo_dismantle_documents.path": "Lokasi penyimpanan file foto bukti kunjungan/penarikan perangkat.",
+                "wo_dismantle_documents.type": "Jenis dokumentasi foto (misal: Foto Rumah, Foto Modem, Bukti Bayar).",
+
+                "wo_dismantle_logs.wo_dismantle_number": "Nomor WO dismantle yang tercatat perubahan statusnya.",
+                "wo_dismantle_logs.old_status": "Status WO dismantle sebelum perubahan.",
+                "wo_dismantle_logs.new_status": "Status WO dismantle sesudah perubahan.",
+                "wo_dismantle_logs.created_log": "Waktu aktual terjadinya perubahan status.",
+                "wo_dismantle_logs.change_by": "NIP pengguna yang mengubah status WO dismantle.",
+
+                "wo_isolir.pppoe_secret": "Identitas PPPoE pelanggan yang berstatus isolir dan dibuatkan tiket kunjungan penagihan.",
+                "wo_isolir.monthly_bill_id": "Referensi tagihan bulanan menunggak yang memicu terbentuknya WO isolir.",
+                "wo_isolir.expired_date": "Tanggal jatuh tempo tagihan yang menunggak.",
+                "wo_isolir.sales_nip": "NIP sales yang bertanggung jawab melakukan kunjungan follow-up ke pelanggan terisolir.",
+                "wo_isolir.status": "Status tiket WO isolir saat ini (misal: open, visited, closed).",
+                "wo_isolir.closed_reason": "Alasan penutupan WO isolir (misal: Pelanggan Membayar, Lanjut Dismantle/Terminate).",
+                "wo_isolir.opened_at": "Waktu tiket WO isolir diterbitkan oleh sistem.",
+                "wo_isolir.closed_at": "Waktu tiket WO isolir ditutup.",
+
+                "wo_isolir_visits.wo_isolir_id": "Referensi tiket WO isolir induk dari kunjungan lapangan ini.",
+                "wo_isolir_visits.monthly_bill_id": "Tagihan bulanan terkait yang ditagihkan saat kunjungan.",
+                "wo_isolir_visits.visit_date": "Tanggal pelaksanaan kunjungan sales ke rumah pelanggan terisolir.",
+                "wo_isolir_visits.sales_nip": "NIP sales yang melakukan kunjungan lapangan.",
+                "wo_isolir_visits.customer_response_id": "Pilihan kategori respon pelanggan saat ditemui di lokasi.",
+                "wo_isolir_visits.issue_category_id": "Kategori kendala yang menyebabkan pelanggan menunggak pembayaran.",
+                "wo_isolir_visits.description": "Catatan kronologi detail hasil pertemuan sales dengan pelanggan.",
+                "wo_isolir_visits.image_url": "Tautan foto bukti kehadiran/kunjungan sales di lokasi pelanggan.",
+                "wo_isolir_visits.lat": "Koordinat Latitude lokasi sales saat mengambil foto bukti kunjungan.",
+                "wo_isolir_visits.lng": "Koordinat Longitude lokasi sales saat mengambil foto bukti kunjungan.",
+                "wo_isolir_visits.validation_status": "Status validasi kunjungan oleh koordinator/admin (pending, approved, rejected).",
+                "wo_isolir_visits.validated_by_nip": "NIP koordinator/admin yang memvalidasi laporan kunjungan.",
+                "wo_isolir_visits.validated_at": "Waktu laporan kunjungan divalidasi.",
+                "wo_isolir_visits.validation_note": "Catatan evaluasi dari validator terkait laporan kunjungan.",
+
+                "visit_customer_responses.name": "Label master pilihan respon pelanggan saat dikunjungi (misal: Janji Bayar, Rumah Kosong, Minta Putus).",
+                "visit_customer_responses.sort_order": "Nomor urut tampilan pilihan respon pada aplikasi.",
+
+                "visit_issue_categories.name": "Label master kategori kendala pelanggan menunggak (misal: Kendala Keuangan, Layanan Gangguan, Lupa Bayar).",
+                "visit_issue_categories.sort_order": "Nomor urut tampilan kategori kendala pada aplikasi.",
+
+                "wo_terminates.created_by": "NIP admin/CS yang membuat perintah kerja pemutusan dan penarikan modem.",
+                "wo_terminates.pppoe_secret": "Identitas PPPoE pelanggan yang akan diputus permanen.",
+                "wo_terminates.sn_modem": "Serial Number modem pelanggan yang wajib ditarik kembali ke gudang.",
+                "wo_terminates.suggest_date": "Tanggal jadwal penarikan perangkat ke rumah pelanggan.",
+                "wo_terminates.suggest_time": "Jam jadwal penarikan perangkat yang disarankan.",
+                "wo_terminates.completion_date": "Tanggal aktual penyelesaian penarikan perangkat.",
+                "wo_terminates.decision_wo_terminate": "Keputusan hasil akhir proses terminasi.",
+                "wo_terminates.status_wo_terminate": "Status progres pengerjaan WO terminasi.",
+
+                "prospects_places.prospect_id": "Referensi prospek pemilik estimasi rute penarikan kabel.",
+                "prospects_places.length": "Jarak estimasi tarikan kabel dari ODP ke rumah prospek dalam meter.",
+                "prospects_places.length_text": "Teks format keterbacaan estimasi panjang kabel.",
+
+                "prospects_points.place_id": "Referensi rute estimasi prospek yang memiliki titik koordinat ini.",
+
+                "splitter_requests.warning_type": "Jenis peringatan kapasitas/jarak splitter (misal: Port Penuh, Jarak Melebihi Batas).",
+                "splitter_requests.splitter_id": "Perangkat splitter/ODP yang diajukan penambahan atau perbaikan kapasitasnya.",
+                "splitter_requests.prospect_id": "Calon pelanggan yang terkendala ketersediaan port splitter sehingga memicu pengajuan ini.",
+                "splitter_requests.status": "Status persetujuan dan tindak lanjut pengajuan splitter.",
+
+                // griya_warehouse
+                "persediaans.reff": "Nomor referensi faktur pembelian / tanda terima barang masuk gudang.",
+                "persediaans.jenis": "Kategori jenis barang inventaris (misal: Kabel Dropcore, Tiang, ODP, Aksesoris).",
+                "persediaans.merek": "Merek pabrikan barang inventaris.",
+                "persediaans.type": "Tipe atau varian spesifikasi model barang.",
+                "persediaans.spesifikasi": "Keterangan detail teknis barang (misal: 1 Core 1000m, 7 Meter).",
+                "persediaans.total_harga": "Total nilai pembelian barang pada batch pengadaan tersebut.",
+                "persediaans.banyaknya": "Jumlah kuantitas unit barang yang masuk dalam persediaan.",
+
+                "kabels.persediaan_id": "Referensi data penerimaan stok induk pada tabel persediaan.",
+                "kabels.no_urut": "Nomor urut identifikasi gulungan/hasbel kabel di gudang cabang.",
+                "kabels.status": "Status pemakaian hasbel kabel (misal: Tersedia, Digunakan Tim, Habis).",
+                "kabels.panjang_kabel": "Total panjang awal kabel dalam satu hasbel (satuan meter).",
+                "kabels.start": "Angka meteran awal pada kabel hasbel.",
+                "kabels.end": "Angka meteran akhir pada kabel hasbel.",
+                "kabels.harga_per_hasbel": "Harga beli satuan untuk satu gulungan/hasbel penuh.",
+                "kabels.harga_per_meter": "Harga satuan kabel per meter hasil pembagian harga hasbel.",
+                "kabels.date_start": "Tanggal hasbel kabel mulai dikeluarkan dari gudang untuk dipakai.",
+                "kabels.date_end": "Tanggal hasbel kabel selesai terpakai seluruhnya.",
+
+                "kabel_historys.kabel_id": "Referensi hasbel kabel yang diambil atau dikembalikan.",
+                "kabel_historys.type_transaksi": "Jenis transaksi pergerakan kabel (misal: Pengambilan Harian, Pengembalian Sisa).",
+                "kabel_historys.is_wo_active": "Penanda apakah kabel sedang dialokasikan pada Work Order yang aktif.",
+                "kabel_historys.panjang_kabel_h": "Panjang stok kabel yang dibawa oleh tim pada transaksi ini (meter).",
+                "kabel_historys.start_h": "Angka meteran kabel saat mulai dibawa teknisi.",
+                "kabel_historys.end_h": "Angka meteran kabel saat dikembalikan teknisi.",
+                "kabel_historys.keterangan": "Catatan tambahan terkait penggunaan atau selisih kabel.",
+                "kabel_historys.karyawan_nip": "NIP Kepala Tim / teknisi yang bertanggung jawab atas pengambilan kabel.",
+
+                "kabel_history_details.history_kabel_id": "Referensi transaksi pengambilan kabel induk.",
+                "kabel_history_details.status_pemakaian": "Status penggunaan potongan kabel (misal: Terpakai PSB, Sisa Potongan, Rusak).",
+                "kabel_history_details.start_d": "Angka meteran awal potongan kabel pada segmen ini.",
+                "kabel_history_details.end_d": "Angka meteran akhir potongan kabel pada segmen ini.",
+                "kabel_history_details.is_kabel_sisa": "Penanda apakah segmen ini merupakan potongan kabel sisa layak pakai.",
+                "kabel_history_details.karyawan_nip_use_kabel_sisa": "NIP teknisi yang menggunakan kembali potongan kabel sisa tersebut.",
+                "kabel_history_details.is_printed": "Penanda apakah label barcode/identitas kabel sisa sudah dicetak.",
+                "kabel_history_details.panjang_terpakai": "Jumlah panjang kabel dalam meter yang benar-benar terpasang.",
+                "kabel_history_details.panjang_tidak_terpakai": "Jumlah panjang kabel sisa/terbuang dalam meter.",
+
+                "cable_brands.nama_brand": "Nama master merek pabrikan kabel fiber optik.",
+
+                "modems.return_batch_id": "Referensi batch pengembalian atau stock opname modem terakhir.",
+                "modems.persediaan_id": "Referensi data pengadaan/pembelian stok modem di gudang.",
+                "modems.ref": "Nomor referensi dokumen pembelian/pengiriman modem.",
+                "modems.supplier": "Nama vendor/supplier penyedia perangkat modem.",
+                "modems.brand": "Merek perangkat ONT/modem (misal: ZTE, Huawei, Fiberhome).",
+                "modems.type": "Tipe model perangkat modem (misal: F609, HG8245H5).",
+                "modems.connector": "Jenis konektor optik pada modem (misal: UPC/Biru, APC/Hijau).",
+                "modems.sn": "Serial Number (SN) unik perangkat modem/ONT.",
+                "modems.harga": "Harga perolehan satuan perangkat modem.",
+                "modems.tanggal_belanja": "Tanggal pembelian/penerimaan perangkat modem di gudang.",
+                "modems.status": "Status keberadaan & kondisi modem saat ini (misal: Ready Gudang, Terpasang, Rusak, Hilang).",
+                "modems.pppoe_secret": "Identitas PPPoE pelanggan yang saat ini menggunakan modem ini (null jika di gudang).",
+                "modems.action_modem_date": "Tanggal terakhir perubahan status penggunaan modem.",
+                "modems.scanned_modem_date": "Tanggal terakhir barcode SN modem dipindai saat audit/pengembalian.",
+
+                "modems_historys.sn_modem": "Serial Number modem yang dicatat riwayat penggunaannya.",
+                "modems_historys.pppoe_secret": "Identitas PPPoE pelanggan yang pernah menggunakan modem ini.",
+                "modems_historys.start_using": "Tanggal mulai modem dipasang dan aktif di rumah pelanggan.",
+                "modems_historys.end_using": "Tanggal modem dilepas/ditarik dari rumah pelanggan.",
+                "modems_historys.couse_stop": "Alasan berhentinya pemakaian modem (misal: Pelanggan Putus, Ganti Modem Rusak).",
+                "modems_historys.modem_replace_id": "Referensi tiket penggantian modem jika penarikan disebabkan kerusakan.",
+
+                "modem_batches.batch_code": "Kode unik dokumen batch pengembalian atau stock opname modem.",
+                "modem_batches.batch_date": "Tanggal pembuatan batch pengembalian/stock opname.",
+                "modem_batches.batch_type": "Jenis batch pemindaian modem (misal: return_warehouse, stock_opname).",
+                "modem_batches.total_terminate": "Jumlah modem dalam batch yang berasal dari pelanggan putus (terminate).",
+                "modem_batches.total_replace": "Jumlah modem dalam batch yang berasal dari penggantian unit rusak (replace).",
+                "modem_batches.total_lost": "Jumlah modem yang tercatat hilang dalam batch ini.",
+                "modem_batches.total_ready": "Jumlah modem dalam kondisi baik dan siap pakai kembali (ready).",
+                "modem_batches.total": "Total keseluruhan unit modem yang diproses dalam batch ini.",
+                "modem_batches.created_by": "NIP petugas gudang/admin yang membuat batch ini.",
+
+                "modem_return_batches.batch_code": "Kode unik berita acara pengembalian modem dari cabang/teknisi ke gudang.",
+                "modem_return_batches.batch_date": "Tanggal pengembalian modem dalam batch ini.",
+                "modem_return_batches.total_terminate": "Jumlah unit modem hasil pencabutan pelanggan berhenti.",
+                "modem_return_batches.total_replace": "Jumlah unit modem rusak hasil penggantian.",
+                "modem_return_batches.total_lost": "Jumlah unit modem yang dinyatakan hilang.",
+                "modem_return_batches.total": "Total keseluruhan modem yang dikembalikan dalam batch.",
+                "modem_return_batches.created_by": "NIP petugas yang memproses pengembalian batch.",
+
+                "modem_return_batch_details.batch_id": "Referensi batch pengembalian induk.",
+                "modem_return_batch_details.sn_modem": "Serial Number unit modem yang dipindai masuk ke dalam batch.",
+                "modem_return_batch_details.status_before": "Status aset modem sebelum dilakukan pemindaian pengembalian.",
+                "modem_return_batch_details.status_after": "Status aset modem setelah diverifikasi diterima di gudang.",
+                "modem_return_batch_details.scan_type": "Metode input pemindaian barcode (misal: Kamera/Scanner, Input Manual).",
+
+                "modem_stock_opname_batch_details.batch_id": "Referensi batch kegiatan stock opname gudang.",
+                "modem_stock_opname_batch_details.sn_modem": "Serial Number modem yang diaudit fisiknya saat stock opname.",
+                "modem_stock_opname_batch_details.status_stock_opname": "Hasil temuan audit fisik stock opname (misal: Sesuai/Match, Selisih, Rusak).",
+                "modem_stock_opname_batch_details.scan_type": "Metode pemindaian saat proses stock opname berlangsung.",
+
+                "modem_must_return.batch_must_id": "Referensi batch awal tempat modem seharusnya sudah dikembalikan.",
+                "modem_must_return.batch_now_id": "Referensi batch aktual saat modem akhirnya ditemukan/dikembalikan.",
+                "modem_must_return.sn_modem": "Serial Number modem yang masuk daftar wajib kembali (outstanding return).",
+                "modem_must_return.status": "Status penyelesaian tanggungan pengembalian modem.",
+
+                "qc_belanja.nama_vendor": "Identitas/ID vendor pemasok barang yang dilakukan pemeriksaan Quality Control (QC)."
+            };
+
+            const lookupKey = `${table.name}.${field.name}`;
+            const customNote = specificNotes[lookupKey];
+
+            // Jika kolom adalah Primary Key
+            if (field.key === 'pk') {
+                return `<strong>Primary Key</strong> — Identitas unik utama untuk setiap baris data pada tabel <code class="font-mono text-xs text-brand-600 dark:text-brand-400">${table.name}</code>.`;
+            }
+
+            // Jika kolom adalah Foreign Key dengan relasi terdaftar
+            if (fkRel) {
+                const targetSchema = tableToSchemaMap[fkRel.toTable] || 'schema';
+                const descPrefix = customNote ? `${customNote} ` : '';
+                return `${descPrefix}Relasi <strong>Foreign Key</strong> ke tabel <a href="#table-${targetSchema}-${fkRel.toTable}" onclick="ensureTableVisible('${targetSchema}')" class="font-mono font-semibold text-brand-600 dark:text-brand-400 hover:underline">${fkRel.toTable}</a> <span class="text-slate-400">(${targetSchema})</span>.`;
+            }
+
+            // Jika memiliki penjelasan khusus di kamus
+            if (customNote) {
+                return customNote;
+            }
+
+            // Penjelasan umum untuk kolom standar berulang
+            const commonFieldNotes = {
+                "branch_id": "Referensi kantor cabang operasional yang membawahi data ini.",
+                "created_at": "Timestamp waktu pencatatan data pertama kali dibuat ke dalam sistem.",
+                "updated_at": "Timestamp waktu pembaruan/perubahan terakhir pada baris data ini.",
+                "deleted_at": "Timestamp waktu penghapusan data secara lunak (Soft Delete) tanpa menghapus baris fisik.",
+                "lat": "Koordinat geografis garis lintang (Latitude) titik lokasi.",
+                "lng": "Koordinat geografis garis bujur (Longitude) titik lokasi.",
+                "alamat": "Alamat lengkap lokasi tempat tinggal atau titik pemasangan.",
+                "rt": "Nomor Rukun Tetangga (RT) alamat lokasi.",
+                "rw": "Nomor Rukun Warga (RW) alamat lokasi.",
+                "is_active": "Penanda status keaktifan data (1 = Aktif, 0 = Nonaktif).",
+                "sales_nip_head": "NIP Kepala Tim / Koordinator Sales yang membawahi transaksi ini.",
+                "sales_nip": "NIP petugas sales yang bertanggung jawab atas pelanggan/transaksi ini.",
+                "sales_phones_id": "Referensi nomor telepon inventaris sales yang digunakan.",
+                "sales_nip_survey": "NIP petugas yang melaksanakan survei lokasi pelanggan.",
+                "type_customer": "Kategori segmen pelanggan (misal: Residensial atau Bisnis).",
+                "role": "Peran pengguna atau pihak yang terlibat dalam proses terkait.",
+                "keterangan": "Catatan atau informasi tambahan terkait data pada baris ini."
+            };
+
+            if (commonFieldNotes[field.name]) {
+                return commonFieldNotes[field.name];
+            }
+
+            if (field.key === 'fk') {
+                return `Atribut kunci relasi (<strong>Foreign Key</strong>) pada tabel <code class="font-mono text-xs">${table.name}</code>.`;
+            }
+
+            return `Menyimpan data atribut <code class="font-mono text-xs">${field.name}</code> dengan format <code class="font-mono text-xs">${field.type}</code>.`;
+        }
+
+        // Render Detailed Table Cards
+        function renderTables(tableList) {
+            tablesContainer.innerHTML = '';
+
+            if (tableList.length === 0) {
+                emptySearch.classList.remove('hidden');
+                return;
+            } else {
+                emptySearch.classList.add('hidden');
+            }
+
+            const grouped = groupBySchema(tableList);
+
+            for (const [schemaId, tables] of Object.entries(grouped)) {
+                const schemaInfo = schemaMap[schemaId];
+
+                // Schema Section Header
+                const schemaHeader = document.createElement('div');
+                schemaHeader.className = "pt-2 pb-1 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2";
+                schemaHeader.innerHTML = `
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full ${schemaInfo.dotClass}"></span>
+                            <h2 class="text-base font-bold font-mono text-slate-900 dark:text-white">${schemaInfo.name}</h2>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${schemaInfo.description}</p>
+                    </div>
+                    <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 self-start sm:self-center">
+                        ${tables.length} Tabel
+                    </span>
+                `;
+                tablesContainer.appendChild(schemaHeader);
+
+                tables.forEach(table => {
+                    const card = document.createElement('section');
+                    card.id = `table-${table.schemaId}-${table.name}`;
+                    card.className = "bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm overflow-hidden scroll-mt-24 transition-all";
+
+                    const totalRels = table.outgoingRelations.length + table.incomingRelations.length;
+
+                    // Header Card HTML
+                    let cardHTML = `
+                        <div class="p-5 border-b border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 text-xs font-semibold font-mono rounded-full ${table.badgeClass}">
+                                        ${table.schemaName}
+                                    </span>
+                                    <h3 class="text-lg sm:text-xl font-bold font-mono text-slate-900 dark:text-white">${table.name}</h3>
+                                </div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                    Tabel pada schema <span class="font-mono font-medium">${table.schemaName}</span> dengan ${table.fields.length} atribut kolom${table.outgoingRelations.length > 0 ? ` dan ${table.outgoingRelations.length} referensi Foreign Key` : ''}.
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-2 text-xs text-slate-500 font-mono">
+                                <span class="bg-slate-100 dark:bg-slate-700/80 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-600">
+                                    <i class="fa-solid fa-columns mr-1"></i> ${table.fields.length} Kolom
+                                </span>
+                                <span class="bg-slate-100 dark:bg-slate-700/80 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-600">
+                                    <i class="fa-solid fa-link mr-1"></i> ${table.outgoingRelations.length} FK
+                                </span>
+                            </div>
+                        </div>
+                    `;
+
+                    // Render Outgoing & Incoming Table Relations if exists
+                    if (totalRels > 0) {
+                        cardHTML += `
+                            <div class="px-5 py-3 bg-blue-50/40 dark:bg-slate-900/40 border-b border-slate-200 dark:border-slate-700/80 space-y-2.5">
+                        `;
+
+                        if (table.outgoingRelations.length > 0) {
+                            cardHTML += `
+                                <div>
+                                    <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
+                                        <i class="fa-solid fa-arrow-right-from-bracket mr-1"></i> Referensi Keluar (Foreign Keys)
+                                    </div>
+                                    <div class="flex flex-wrap gap-2">
+                                        ${table.outgoingRelations.map(rel => {
+                                            const targetSchema = tableToSchemaMap[rel.toTable] || 'all';
+                                            return `
+                                                <a href="#table-${targetSchema}-${rel.toTable}" onclick="ensureTableVisible('${targetSchema}')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs shadow-xs hover:border-brand-500 transition-colors">
+                                                    <span class="font-medium text-indigo-600 dark:text-indigo-400 font-mono">${rel.column}</span>
+                                                    <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i>
+                                                    <span class="font-bold font-mono text-slate-800 dark:text-slate-200">${rel.toTable}</span>
+                                                    <span class="text-[10px] text-slate-400 font-mono">(${targetSchema})</span>
+                                                </a>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                </div>
+                            `;
+                        }
+
+                        if (table.incomingRelations.length > 0) {
+                            cardHTML += `
+                                <div>
+                                    <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
+                                        <i class="fa-solid fa-arrow-right-to-bracket mr-1"></i> Direferensikan Oleh Tabel Lain (${table.incomingRelations.length})
+                                    </div>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        ${table.incomingRelations.map(rel => {
+                                            const sourceSchema = tableToSchemaMap[rel.fromTable] || 'all';
+                                            return `
+                                                <a href="#table-${sourceSchema}-${rel.fromTable}" onclick="ensureTableVisible('${sourceSchema}')" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 text-[11px] hover:border-brand-500 transition-colors">
+                                                    <span class="font-mono font-semibold text-slate-700 dark:text-slate-300">${rel.fromTable}</span>
+                                                    <span class="text-slate-400 font-mono">.${rel.column}</span>
+                                                </a>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                </div>
+                            `;
+                        }
+
+                        cardHTML += `</div>`;
+                    }
+
+                    // Render Columns Table
+                    cardHTML += `
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs sm:text-sm">
+                                <thead class="bg-slate-100/70 dark:bg-slate-700/40 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px] border-b border-slate-200 dark:border-slate-700">
+                                    <tr>
+                                        <th class="py-3 px-4 w-56">Nama Kolom</th>
+                                        <th class="py-3 px-4 w-36">Tipe Data</th>
+                                        <th class="py-3 px-4 w-32 text-center">Kunci / Key</th>
+                                        <th class="py-3 px-4">Keterangan &amp; Referensi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200/70 dark:divide-slate-700/60 font-sans">
+                                    ${table.fields.map(col => `
+                                        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/20 transition-colors">
+                                            <td class="py-2.5 px-4 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                                                <div class="flex items-center gap-2">
+                                                    ${col.key === 'pk' ? '<i class="fa-solid fa-key text-amber-500 text-xs" title="Primary Key"></i>' : ''}
+                                                    ${col.key === 'fk' ? '<i class="fa-solid fa-link text-indigo-500 text-xs" title="Foreign Key"></i>' : ''}
+                                                    <span>${col.name}</span>
+                                                </div>
+                                            </td>
+                                            <td class="py-2.5 px-4 font-mono text-xs text-purple-600 dark:text-purple-400 font-medium">
+                                                ${col.type}
+                                            </td>
+                                            <td class="py-2.5 px-4 text-center space-x-1">
+                                                ${col.key === 'pk' ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-md badge-pk">PK</span>' : ''}
+                                                ${col.key === 'fk' ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-md badge-fk">FK</span>' : ''}
+                                                ${!col.key ? '<span class="px-2 py-0.5 text-[10px] font-medium rounded-md badge-regular">FIELD</span>' : ''}
+                                            </td>
+                                            <td class="py-2.5 px-4 text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                                                ${getFieldNote(table, col)}
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+
+                    card.innerHTML = cardHTML;
+                    tablesContainer.appendChild(card);
+                });
+            }
+        }
+
+        // Ensure target table is visible if user clicks a cross-schema relation link while filtered
+        function ensureTableVisible(targetSchemaId) {
+            if (activeSchema !== 'all' && activeSchema !== targetSchemaId) {
+                activeSchema = 'all';
+                schemaFilter.value = 'all';
+                renderSchemaPills();
+                applyFilters();
+            }
+        }
+
+        // Filter Logic
+        function applyFilters() {
+            const query = searchQuery.toLowerCase().trim();
+
+            const filtered = allTables.filter(table => {
+                // Schema Filter
+                if (activeSchema !== 'all' && table.schemaId !== activeSchema) {
+                    return false;
+                }
+
+                // Search Query Filter
+                if (!query) return true;
+
+                const matchTableName = table.name.toLowerCase().includes(query);
+                const matchSchemaName = table.schemaName.toLowerCase().includes(query);
+                const matchField = table.fields.some(f => {
+                    const plainNote = getFieldNote(table, f).replace(/<[^>]*>/g, '').toLowerCase();
+                    return f.name.toLowerCase().includes(query) ||
+                           f.type.toLowerCase().includes(query) ||
+                           (f.key && f.key.toLowerCase().includes(query)) ||
+                           plainNote.includes(query);
+                });
+                const matchRelation = table.outgoingRelations.some(r =>
+                    r.toTable.toLowerCase().includes(query) ||
+                    r.column.toLowerCase().includes(query)
+                );
+
+                return matchTableName || matchSchemaName || matchField || matchRelation;
+            });
+
+            renderSidebarNav(filtered);
+            renderTables(filtered);
+        }
+
+        // Event Listeners
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            applyFilters();
+        });
+
+        schemaFilter.addEventListener('change', (e) => {
+            activeSchema = e.target.value;
+            renderSchemaPills();
+            applyFilters();
+        });
+
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 300) {
+                scrollTopBtn.classList.remove('opacity-0', 'pointer-events-none');
+            } else {
+                scrollTopBtn.classList.add('opacity-0', 'pointer-events-none');
+            }
+        });
+
+        // Initialize App
+        function initApp() {
+            calculateStats();
+            renderSchemaPills();
+            applyFilters();
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
